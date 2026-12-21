@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class AppColors {
   AppColors._();
@@ -67,12 +67,14 @@ class AppTheme {
         labelLarge: AppText.button, labelMedium: AppText.caption, labelSmall: AppText.caption,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.bg, foregroundColor: AppColors.textPrimary,
-        elevation: 0, scrolledUnderElevation: 0, centerTitle: false, titleTextStyle: AppText.h2,
+        toolbarHeight: 46, backgroundColor: AppColors.bgDeep, foregroundColor: Colors.white,
+        iconTheme: IconThemeData(color: AppColors.gold, size: 20),
+        elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+        titleTextStyle: TextStyle(color: AppColors.gold, fontSize: 14.5, fontWeight: FontWeight.bold),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface, elevation: 0, margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md), side: const BorderSide(color: AppColors.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md), side: const BorderSide(color: Color(0x4DD4AF37), width: 0.8)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -109,7 +111,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceHigh, selectedColor: AppColors.goldSoft,
         labelStyle: AppText.caption.copyWith(color: AppColors.textPrimary),
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(color: Color(0x4DD4AF37), width: 0.8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
       ),
       dialogTheme: DialogThemeData(

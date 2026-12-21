@@ -76,8 +76,7 @@ class _BrokerOrdersScreenState extends State<BrokerOrdersScreen> {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MessagingHubScreen())),
             ));
           },
-        )),
-      ]),
+        )) ]),
     );
   }
 }

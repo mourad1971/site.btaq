@@ -1,4 +1,4 @@
-﻿import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import 'main_shell.dart';
@@ -12,6 +12,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _refCtrl = TextEditingController();
   bool _isReg = false, _obscure = true, _busy = false;
   @override void initState() { super.initState(); _isReg = widget.initialRegister; }
   String _accType = 'Particulier';
@@ -34,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
           setState(() => _err = 'Les deux mots de passe ne correspondent pas.');
           return;
         }
-        final msg = await ApiClient.register({'username': _userCtrl.text.trim().isEmpty ? _mailCtrl.text.trim() : _userCtrl.text.trim(), 'full_name': _nameCtrl.text.trim(), 'email': _mailCtrl.text.trim(), 'phone': _phoneCtrl.text.trim(), 'address': _addrCtrl.text.trim(), 'otp_code': _otpCtrl.text.trim(), 'otp_target': _otpTarget.isNotEmpty ? _otpTarget : _mailCtrl.text.trim(), 'account_type': _accType, 'company_name': _compCtrl.text.trim(), 'tax_id': _taxCtrl.text.trim(), 'hq_address': _hqCtrl.text.trim(), 'password': _passCtrl.text});
+        final msg = await ApiClient.register({'username': _userCtrl.text.trim().isEmpty ? _mailCtrl.text.trim() : _userCtrl.text.trim(), 'full_name': _nameCtrl.text.trim(), 'email': _mailCtrl.text.trim(), 'phone': _phoneCtrl.text.trim(), 'address': _addrCtrl.text.trim(), 'otp_code': _otpCtrl.text.trim(), 'otp_target': _otpTarget.isNotEmpty ? _otpTarget : _mailCtrl.text.trim(), 'account_type': _accType, 'company_name': _compCtrl.text.trim(), 'tax_id': _taxCtrl.text.trim(), 'hq_address': _hqCtrl.text.trim(), 'password': _passCtrl.text, 'referral_code': _refCtrl.text.trim().toUpperCase()});
         if (msg == null && mounted) { Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainShell())); return; }
         setState(() => _err = msg);
       }
@@ -124,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/icon/app_icon.png', width: 52, height: 52)),
         const SizedBox(height: 6),
         RichText(text: const TextSpan(style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900), children: [TextSpan(text: '\u03b2TAQ', style: TextStyle(color: Color(0xFFD4AF37))), TextSpan(text: '.AI', style: TextStyle(color: Color(0xFF10B981)))])),
-        const Text('PILOTAGE PATRIMONIAL & ANALYSE QUANTITATIVE', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 9.5, fontWeight: FontWeight.bold)),
+        const Text('GLOBAL WEALTH & QUANTITATIVE ANALYTICS', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 9.5, fontWeight: FontWeight.bold)),
       ])),
       Expanded(child: Container(width: double.infinity, decoration: const BoxDecoration(color: const Color(0xFF112240), borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 16), children: [
@@ -155,6 +156,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ]),
                     if (_otpInfo.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_otpInfo, style: const TextStyle(fontSize: 12, color: Colors.teal))),
                     _field(_otpCtrl, 'Code OTP (6 chiffres)', Icons.verified_user_outlined),
+        _field(_refCtrl, 'Code parrain (optionnel, ex: BTAQ-0001)', Icons.card_giftcard_outlined),
+        const Padding(padding: EdgeInsets.only(top: 4), child: Text('Promo-Pass 7 jours Pro offert automatiquement à l\u0027inscription', style: TextStyle(fontSize: 11.5, color: Color(0xFFD4AF37), fontWeight: FontWeight.w600))),
                   ],
           if (!_isReg) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _openForgot, child: const Text('Mot de passe oubli\u00e9 ?', style: TextStyle(fontSize: 12, color: Color(0xFFD4AF37))))),
           if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_err!, style: const TextStyle(color: Colors.red, fontSize: 12))),
@@ -162,7 +165,13 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: const Color(0xFF112240), strokeWidth: 2)) : Text(_isReg ? 'Creer mon compte  >' : 'Se connecter  >', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)))),
           if (!_isReg) ...[const SizedBox(height: 10), OutlinedButton(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: () => setState(() { _isReg = true; _err = null; }), child: const Text('Creer un compte gratuitement', style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)))],
           const SizedBox(height: 14),
-          const Text('Connexion securisee SSL \u2022 BVMT & OPCVM Tunisie \u2022 www.btaq.tn', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: Colors.white54)),
+          TextButton.icon(
+  onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainShell())),
+  icon: const Icon(Icons.explore, color: Color(0xFFD4AF37), size: 18),
+  label: const Text('Accès Direct Vitrines (11 Marchés • 0 ms)', style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 12)),
+),
+const SizedBox(height: 6),
+const Text('Connexion sécurisée SSL \u2022 11 MENA & African Exchanges \u2022 www.btaq.ai', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: Colors.white54)),
         ]))),
     ])));
   }

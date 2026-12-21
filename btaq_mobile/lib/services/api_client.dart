@@ -1,4 +1,6 @@
-﻿import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'device_guard_service.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,7 +13,7 @@ class LoginResult {
 }
 
 class ApiClient {
-  static const String baseUrl = 'https://btaq-api.onrender.com';
+  static String get baseUrl => kDebugMode ? 'http://127.0.0.1:8003' : 'https://btaq-api.onrender.com';
   static const String _tokenKey = 'auth_token';
 
   static Future<String?> getToken() async {
@@ -52,6 +54,7 @@ class ApiClient {
       'Accept': 'application/json',
       'X-Exchange': selectedExchange,
       'Accept-Language': selectedLang,
+      'X-Device-Id': await DeviceGuardService.getDeviceId(),
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }
@@ -80,6 +83,10 @@ class ApiClient {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response.body.isNotEmpty ? jsonDecode(response.body) : null;
     }
+    if (response.statusCode == 401) {
+      await clearToken();
+      DeviceGuardService.notifyKicked('Session fermée : compte connecté sur un autre appareil.');
+    }
     throw Exception('GET $path (${response.statusCode}): ${response.body}');
   }
 
@@ -95,11 +102,15 @@ class ApiClient {
 
   static Future<LoginResult> login(String username, String password) async {
     try {
-      final r = await postRaw('/auth/login', {'username': username, 'email': username, 'password': password});
+      final r = await postRaw('/auth/login', {'username': username, 'email': username, 'password': password, 'device_id': await DeviceGuardService.getDeviceId()});
       if (r.statusCode >= 200 && r.statusCode < 300) {
         final data = jsonDecode(r.body);
         final token = data['access_token'] ?? data['token'];
         if (token != null) await setToken(token.toString());
+        if (data is Map && data['user'] is Map) {
+          final sp = await SharedPreferences.getInstance();
+          await sp.setString('btaq_cached_user', jsonEncode(data['user']));
+        }
         return const LoginResult.success();
       }
       String detail = 'Erreur ${r.statusCode}';
@@ -127,11 +138,15 @@ class ApiClient {
 
   static Future<String?> register(Map<String, dynamic> body) async {
     try {
-      final res = await postRaw('/auth/register', body);
+      final res = await postRaw('/auth/register', {...body, 'device_id': await DeviceGuardService.getDeviceId()});
       final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
       if (res.statusCode >= 200 && res.statusCode < 300) {
         final token = data['access_token'] ?? data['token'];
         if (token != null) await setToken(token.toString());
+        if (data is Map && data['user'] is Map) {
+          final sp = await SharedPreferences.getInstance();
+          await sp.setString('btaq_cached_user', jsonEncode(data['user']));
+        }
         return null;
       }
       return (data['detail'] ?? data['message'] ?? 'Erreur lors de l\'inscription').toString();
@@ -158,9 +173,26 @@ class ApiClient {
     }
   }
 
-  static Future<Map<String, dynamic>> getAuthMe() async {
-    final res = await getAny('/auth/me');
-    return Map<String, dynamic>.from(res ?? {});
+    static Future<Map<String, dynamic>> getAuthMe() async {
+    Map<String, dynamic> raw = {};
+    for (final ep in ['/auth/profile', '/auth/me']) {
+      try {
+        final r = await getAny(ep);
+        if (r is Map && r.isNotEmpty) { raw = Map<String, dynamic>.from(r); break; }
+      } catch (_) {}
+    }
+    if (raw.isEmpty) {
+      final sp = await SharedPreferences.getInstance();
+      final s = sp.getString('btaq_cached_user');
+      if (s != null && s.isNotEmpty) raw = {'user': jsonDecode(s)};
+    }
+    if (!raw.containsKey('user') && raw.isNotEmpty) raw = {'user': raw};
+    final u = Map<String, dynamic>.from(raw['user'] ?? {});
+    if ((u['referral_code'] ?? '').toString().isEmpty && u['id'] != null) {
+      u['referral_code'] = 'BTAQ-${u['id'].toString().padLeft(4, '0')}';
+    }
+    raw['user'] = u;
+    return raw;
   }
 
   static Future<http.Response> updateProfile(Map<String, dynamic> body) async {
@@ -182,12 +214,12 @@ class ApiClient {
   }
 
   static Future<Map<String, dynamic>> getOrderbook() async {
-    final res = await getAny('/market/orderbook');
+    final res = await getAny('/market/orderbook?exchange=$selectedExchange');
     return Map<String, dynamic>.from(res ?? {});
   }
 
   static Future<Map<String, dynamic>> getProjection(String ticker, {dynamic horizon}) async {
-    final query = horizon != null ? '?horizon=$horizon' : '';
+    final query = '?exchange=$selectedExchange' + (horizon != null ? '&horizon=$horizon' : '');
     final res = await getAny('/titres/$ticker/projection$query');
     return Map<String, dynamic>.from(res ?? {});
   }
@@ -228,8 +260,8 @@ class ApiClient {
     final res = await postAny('/support/requests', body);
     return Map<String, dynamic>.from(res ?? {});
   }
+  static Future<Map<String, dynamic>> redeemReferral() async {
+    final res = await postAny('/auth/referral/redeem', {});
+    return Map<String, dynamic>.from(res ?? {});
+  }
 }
-
-
-
-

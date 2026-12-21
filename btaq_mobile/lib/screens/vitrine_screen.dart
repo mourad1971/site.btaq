@@ -50,13 +50,31 @@ class _VitrineScreenState extends State<VitrineScreen> {
     ],
   ));
 
-  @override Widget build(BuildContext context) {
+  @override 
+  static const Map<String, List<dynamic>> _fxMap = {
+    'BVMT': ['DT', 1.0], 'TADAWUL': ['SAR', 3.75], 'JSE': ['ZAR', 18.2],
+    'EGX': ['EGP', 49.5], 'KWX': ['KWD', 0.307], 'ADX': ['AED', 3.67],
+    'CSE': ['MAD', 10.0], 'DFM': ['AED', 3.67], 'QSE': ['QAR', 3.64],
+    'BRVM': ['FCFA', 605.0], 'ASE': ['JOD', 0.709],
+  };
+  String _fmtPlanPrice(double tnd, [String suffix = '']) {
+    final ex = ApiClient.selectedExchange.toUpperCase();
+    if (ex == 'BVMT' || tnd == 0) return '${tnd == 0 ? "0" : tnd.toStringAsFixed(tnd % 1 == 0 ? 0 : 1)} TND$suffix';
+    final usd = (tnd / 3.09) * 1.30;
+    final info = _fxMap[ex] ?? ['USD', 1.0];
+    final loc = usd * (info[1] as double);
+    final locStr = loc >= 100 ? loc.toStringAsFixed(0) : loc.toStringAsFixed(1);
+    return '\$${usd.toStringAsFixed(1)} USD$suffix (? $locStr ${info[0]})';
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final open = DateTime.now().weekday <= 5 && DateTime.now().hour >= 9 && DateTime.now().hour < 15;
     final tv = '${_idx['tunindex_var'] ?? '0'}'.trim(), t20v = '${_idx['last_tunindex20_var'] ?? '0'}'.trim();
-    const plans = [
-      ['D\u00e9couverte', '0 TND', 'Acc\u00e8s gratuit'], ['Pass Pro 48h/7j/30j', 'D\u00e8s 7,9 TND', 'Acc\u00e8s ponctuel'],
-      ['Pack \u00c9tudiant', '24,5 TND/an', 'Tarif universitaire'], ['Pro Mensuel', '49 TND/mois', 'Terminal complet'],
-      ['Pro Annuel', '450 TND/an', '2 mois offerts'], ['Institutionnel', '149 TND/mois', 'Multi-mandats'],
+    final plans = [
+      ['D?couverte', _fmtPlanPrice(0), 'Acc?s gratuit'], ['Pass Pro 48h/7j/30j', 'D?s ${_fmtPlanPrice(7.9)}', 'Court terme'],
+      ['Pack ?tudiant', _fmtPlanPrice(24.5, '/an'), 'Tarif universitaire'], ['Pro Mensuel', _fmtPlanPrice(49, '/mois'), 'Temps r?el + IA'],
+      ['Pro Annuel', _fmtPlanPrice(450, '/an'), '2 mois offerts'], ['Institutionnel', _fmtPlanPrice(149, '/mois'), 'Multi-mandats'],
     ];
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 86), children: [
       proBanner('\u03b2TAQ.AI \u2022 Intelligence Financi\u00e8re BVMT', open ? 'S\u00e9ance BVMT OUVERTE (09h00 \u2013 14h15)' : 'S\u00e9ance BVMT CL\u00d4TUR\u00c9E \u2022 Vol: ${_idx['session_vol_mdt'] ?? '-'}'),

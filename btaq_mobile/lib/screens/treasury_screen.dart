@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../widgets/pro_widgets.dart';
@@ -32,18 +32,20 @@ class _TreasuryScreenState extends State<TreasuryScreen> {
   }
 
   @override
+  String get _curr => const {'BVMT':'DT','TADAWUL':'SAR','JSE':'ZAR','EGX':'EGP','KWX':'KWD','ADX':'AED','CSE':'MAD','DFM':'AED','QSE':'QAR','BRVM':'FCFA','ASE':'JOD'}[ApiClient.selectedExchange.toUpperCase()] ?? 'DT';
+  @override
   Widget build(BuildContext context) {
     final mvs = List<dynamic>.from(_acc['cash_movements'] ?? _acc['movements'] ?? []);
     final cash = double.tryParse('${_acc['cash_balance'] ?? _acc['cash_dt'] ?? 0}') ?? 0;
     final totDeb = mvs.fold<double>(0, (s, m) => s + ((double.tryParse('${m['amount'] ?? 0}') ?? 0).abs()));
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(backgroundColor: kNavy, foregroundColor: Colors.white, title: Text('Tresorerie & Loi 96-112 | ${_acc['account_name'] ?? ''}', style: const TextStyle(fontSize: 14)),
+      appBar: AppBar(backgroundColor: kNavy, foregroundColor: Colors.white, title: Text('${ApiClient.selectedExchange == 'BVMT' ? 'Trésorerie & Loi 96-112' : 'Trésorerie Espèces'} | ${ApiClient.selectedExchange}', style: const TextStyle(fontSize: 14)),
         actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _busy ? null : _reload)]),
       body: RefreshIndicator(onRefresh: _reload, child: ListView(padding: const EdgeInsets.all(12), children: [
         if (_busy) const LinearProgressIndicator(color: kGold),
         proCard(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          proSectionHeader(Icons.account_balance_wallet, 'Solde Especes : ${fmtDt(cash)} DT'),
+          proSectionHeader(Icons.account_balance_wallet, 'Solde Especes : ${fmtDt(cash)} $_curr'),
           DropdownButtonFormField<String>(value: _mvType, isExpanded: true, decoration: const InputDecoration(labelText: 'Operation Bancaire', isDense: true),
             items: ['VERSEMENT', 'RETRAIT', 'RECTIFICATION SOLDE'].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
             onChanged: (v) => setState(() => _mvType = v ?? 'VERSEMENT')),
@@ -64,16 +66,15 @@ class _TreasuryScreenState extends State<TreasuryScreen> {
               icon: const Icon(Icons.mark_email_read_outlined, size: 17),
               label: Text('Confirmer Solde Exact au Courtier (${fmtDt(cash)} DT)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               onPressed: _busy ? null : () async {
-                final mailCtrl = TextEditingController(text: 'courtier.test@btaq.tn'); final noteCtrl = TextEditingController();
+                final mailCtrl = TextEditingController(text: 'btaq.tn@gmail.com'); final noteCtrl = TextEditingController();
                 final go = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
                   title: const Text('Rapprochement Solde Courtier', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                   content: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('Solde d\u00e9clar\u00e9 : ${fmtDt(cash)} DT', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text('Solde d\u00e9clar\u00e9 : ${fmtDt(cash)} $_curr', style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     TextField(controller: mailCtrl, decoration: const InputDecoration(labelText: 'Email courtier (optionnel)', isDense: true)),
                     const SizedBox(height: 8),
-                    TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Note / R\u00e9f\u00e9rence relev\u00e9 (optionnel)', isDense: true)),
-                  ]),
+                    TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Note / R\u00e9f\u00e9rence relev\u00e9 (optionnel)', isDense: true)) ]),
                   actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Envoyer au Courtier'))],
                 ));
                 if (go != true) return;
@@ -95,13 +96,13 @@ class _TreasuryScreenState extends State<TreasuryScreen> {
           ],
         ])),
         proCard(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          proSectionHeader(Icons.menu_book, 'Journal Comptable Legal (Loi 96-112)'),
-          Text('Total Debit = ${fmtDt(totDeb)} DT | Total Credit = ${fmtDt(totDeb)} DT - EQUILIBRE', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.green)),
+          proSectionHeader(Icons.menu_book, ApiClient.selectedExchange == 'BVMT' ? 'Journal Comptable Légal (Loi 96-112)' : 'Journal des Mouvements (${ApiClient.selectedExchange})'),
+          Text('Total Debit = ${fmtDt(totDeb)} $_curr | Total Credit = ${fmtDt(totDeb)} $_curr - EQUILIBRE', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.green)),
           const Divider(),
           ...mvs.take(25).map((m) => ListTile(dense: true, contentPadding: EdgeInsets.zero,
             title: Text('BQ | ${m['ref_index'] ?? ''} (${m['mv_type'] ?? ''})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
-            subtitle: Text('${m['mv_date'] ?? ''} | Solde: ${fmtDt(m['cash_after'])} DT\n${(m['mv_type'] ?? '') == 'RETRAIT' ? 'D\u00e9bit 455 Associ\u00e9 / Cr\u00e9dit 532 Banque' : 'D\u00e9bit 532 Banque / Cr\u00e9dit 101 Capital'} : ${fmtDt((double.tryParse('${m['amount'] ?? 0}') ?? 0).abs())} DT', style: const TextStyle(fontSize: 11, height: 1.35)),
-            trailing: Text('${fmtDt(m['amount'])} DT', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)))),
+            subtitle: Text('${m['mv_date'] ?? ''} | Solde: ${fmtDt(m['cash_after'])} DT\n${(m['mv_type'] ?? '') == 'RETRAIT' ? 'D\u00e9bit 455 Associ\u00e9 / Cr\u00e9dit 532 Banque' : 'D\u00e9bit 532 Banque / Cr\u00e9dit 101 Capital'} : ${fmtDt((double.tryParse('${m['amount'] ?? 0}') ?? 0).abs())} $_curr', style: const TextStyle(fontSize: 11, height: 1.35)),
+            trailing: Text('${fmtDt(m['amount'])} $_curr', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)))),
         ])),
       ])),
     );

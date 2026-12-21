@@ -96,8 +96,7 @@ class _CeaSimulatorScreenState extends State<CeaSimulatorScreen> {
         Row(children: [
           proKpiCard('\u00c9conomie IRPP', '${fmtDt(eco)} DT', '+${_r!['rendement_fiscal_pct']}% \u2022 ${fmtDt(ecoM)} DT/mois', badgeColor: Colors.teal),
           const SizedBox(width: 8),
-          proKpiCard('IRPP Avec CEA', '${fmtDt(ir1)} DT', 'Sans CEA: ${fmtDt(ir0)} DT', badgeColor: kNavy),
-        ]),
+          proKpiCard('IRPP Avec CEA', '${fmtDt(ir1)} DT', 'Sans CEA: ${fmtDt(ir0)} DT', badgeColor: kNavy) ]),
         const SizedBox(height: 8),
         proCard(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Assiette imposable : ${fmtDt(_r!['assiette_initiale'] ?? 0)} DT (CNSS: ${fmtDt(_r!['cnss'] ?? 0)} \u2022 Abatt.: ${fmtDt(_r!['frais_pro'] ?? 0)} \u2022 Famille: ${fmtDt(_r!['ded_fam'] ?? 0)})', style: const TextStyle(fontSize: 11.5)),

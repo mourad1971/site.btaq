@@ -46,6 +46,7 @@ class _DrawerModulesPagerScreenState extends State<DrawerModulesPagerScreen> {
   void _jump(int target) {
     if (target < 0 || target >= _labels.length) return;
     setState(() => _idx = target);
+    if (_ctrl.hasClients) _ctrl.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
   }
 
   final Map<int, Widget> _cache = {};
@@ -80,7 +81,14 @@ class _DrawerModulesPagerScreenState extends State<DrawerModulesPagerScreen> {
               InkWell(onTap: _idx < _labels.length - 1 ? () => _jump(_idx + 1) : null, child: Icon(Icons.chevron_right, color: _idx < _labels.length - 1 ? const Color(0xFFD4AF37) : Colors.white24, size: 22)),
             ]),
           ),
-          Expanded(child: _cache[_idx]!),
+          Expanded(
+            child: PageView.builder(
+              controller: _ctrl,
+              itemCount: _labels.length,
+              onPageChanged: (i) => setState(() => _idx = i),
+              itemBuilder: (_, i) => _cache[i] ??= buildPage(i),
+            ),
+          ),
         ]),
       ),
     

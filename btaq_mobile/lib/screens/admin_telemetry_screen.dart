@@ -51,8 +51,14 @@ class _AdminTelemetryScreenState extends State<AdminTelemetryScreen> {
     final sessions = (_data['online_sessions'] as List?) ?? [];
     final dls = (_data['recent_downloads'] as List?) ?? [];
     final fblocks = (_data['forum_blocks'] as List?) ?? [];
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A192F),
+    return Theme(
+      data: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF0A192F),
+        cardColor: const Color(0xFF112240),
+        listTileTheme: const ListTileThemeData(textColor: Colors.white, subtitleTextStyle: TextStyle(color: Colors.white70, fontSize: 12)),
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0A192F),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1B2E4B), foregroundColor: Colors.white,
         title: const Text('Console Admin • Live & GitHub', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -62,7 +68,7 @@ class _AdminTelemetryScreenState extends State<AdminTelemetryScreen> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(14), children: [
           Row(children: [
-            _kpi('Connectés (2 min)', '${_data['online_count'] ?? 0}', Icons.sensors, const Color(0xFF4ADE80)),
+            _kpi('En ligne (2 min)', '${_data['online_count'] ?? 0}', Icons.sensors, const Color(0xFF4ADE80)),
             const SizedBox(width: 8),
             _kpi('Total GitHub DL', '${_data['total_downloads'] ?? 0}', Icons.download_rounded, const Color(0xFFD4AF37)),
             const SizedBox(width: 8),
@@ -73,7 +79,7 @@ class _AdminTelemetryScreenState extends State<AdminTelemetryScreen> {
           const SizedBox(height: 6),
           if (sessions.isEmpty) const Card(color: const Color(0xFF112240), child: Padding(padding: EdgeInsets.all(14), child: Text('Aucune session active dans les 2 dernières minutes.')))
           else ...sessions.map((s) => Card(color: const Color(0xFF112240), child: ListTile(
-            dense: true, leading: const Icon(Icons.circle, color: Colors.green, size: 12),
+            dense: true, minLeadingWidth: 16, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), leading: const Icon(Icons.circle, color: Colors.green, size: 12),
             title: Text('${s['username'] ?? 'Invité'} (${s['role'] ?? 'visitor'})', style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text('Page: ${s['page']} • ${s['platform']} • IP: ${s['ip_address']}'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -95,8 +101,8 @@ class _AdminTelemetryScreenState extends State<AdminTelemetryScreen> {
             title: Text('${d['platform']} • ${d['source']}', style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text('User: ${(d['username'] ?? '').toString().isEmpty ? 'Anonyme' : d['username']} • IP: ${d['ip_address']}'),
             trailing: Text('${d['ts']}', style: const TextStyle(fontSize: 10.5, color: Colors.white70)),
-          ))),
-        ]),
+          ))) ]),
+      ),
       ),
     );
   }

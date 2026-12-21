@@ -34,8 +34,16 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
   }
   Future<void> _load() async {
     setState(() => _ld = true);
-    try { final r = await ApiClient.getProjection(_tk, horizon: _hz); if (mounted) setState(() { _d = r; _selStep = null; _ld = false; }); }
-    catch (_) { if (mounted) setState(() => _ld = false); }
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        final r = await ApiClient.getProjection(_tk, horizon: _hz);
+        if (mounted) setState(() { _d = r; _selStep = null; _ld = false; });
+        return;
+      } catch (_) {
+        if (attempt == 0) await Future.delayed(const Duration(milliseconds: 900));
+      }
+    }
+    if (mounted) setState(() => _ld = false);
   }
   @override
   Widget build(BuildContext context) {
@@ -47,7 +55,7 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
       appBar: AppBar(backgroundColor: const Color(0xFF0A192F), foregroundColor: const Color(0xFFD4AF37), title: Text('Projection IA • ${ApiClient.selectedExchange}')),
       body: _ld ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(14), children: [
         Row(children: [
-          Expanded(child: InkWell(onTap: () { final sorted = List<String>.from(tks)..sort((a, b) => a.compareTo(b)); String q = ''; showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF0A192F), builder: (ctx) => StatefulBuilder(builder: (ctx, setM) { final flt = sorted.where((t) => '${_lblMap[t] ?? t}'.toLowerCase().contains(q.toLowerCase())).toList(); return SizedBox(height: MediaQuery.of(ctx).size.height * 0.72, child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [TextField(autofocus: true, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'Rechercher valeur ${ApiClient.selectedExchange} (A \u2192 Z)...', hintStyle: TextStyle(color: Colors.white54), prefixIcon: Icon(Icons.search, color: Color(0xFFFFD4AF37))), onChanged: (v) => setM(() => q = v)), const SizedBox(height: 8), Expanded(child: ListView.builder(itemCount: flt.length, itemBuilder: (_, i) { final t = flt[i]; return ListTile(dense: true, title: Text(_lblMap[t] ?? t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(ctx); setState(() => _tk = t); _load(); }); }))]))); })); }, child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), child: Row(children: [const Icon(Icons.search, size: 18, color: Color(0xFF0A192F)), const SizedBox(width: 8), Expanded(child: Text(_lblMap[_tk] ?? _tk, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF0A192F), fontWeight: FontWeight.bold))), const Icon(Icons.arrow_drop_down, color: Color(0xFF0A192F))])))),
+          Expanded(child: InkWell(onTap: () { final sorted = List<String>.from(tks)..sort((a, b) => a.compareTo(b)); String q = ''; showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF0A192F), builder: (ctx) => StatefulBuilder(builder: (ctx, setM) { final flt = sorted.where((t) => '${_lblMap[t] ?? t}'.toLowerCase().contains(q.toLowerCase())).toList(); return SizedBox(height: MediaQuery.of(ctx).size.height * 0.72, child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [TextField(autofocus: true, style: const TextStyle(color: Color(0xFF0A192F), fontWeight: FontWeight.w600), cursorColor: const Color(0xFF0A192F), decoration: InputDecoration(filled: true, fillColor: Colors.white, hintText: 'Rechercher valeur ${ApiClient.selectedExchange} (A \u2192 Z)...', hintStyle: const TextStyle(color: Color(0xFF64748B)), prefixIcon: const Icon(Icons.search, color: Color(0xFF0A192F))), onChanged: (v) => setM(() => q = v)), const SizedBox(height: 8), Expanded(child: ListView.builder(itemCount: flt.length, itemBuilder: (_, i) { final t = flt[i]; return ListTile(dense: true, title: Text(_lblMap[t] ?? t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(ctx); setState(() => _tk = t); _load(); }); }))]))); })); }, child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), child: Row(children: [const Icon(Icons.search, size: 18, color: Color(0xFF0A192F)), const SizedBox(width: 8), Expanded(child: Text(_lblMap[_tk] ?? _tk, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF0A192F), fontWeight: FontWeight.bold))), const Icon(Icons.arrow_drop_down, color: Color(0xFF0A192F))])))),
           const SizedBox(width: 10),
           DropdownButton<int>(value: _hz, items: [5, 10, 15, 20, 30].map((h) => DropdownMenuItem(value: h, child: Text('${h}j'))).toList(), onChanged: (v) { if (v != null) { _hz = v; _load(); } }),
         ]),
@@ -68,10 +76,12 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
                   _kpi('Horizon', '$hz jours'),
                 ]),
                 const SizedBox(height: 8),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  _kpi('Score / Hausse', '${_d['score_ia'] ?? 0}/100 (${_d['prob_up'] ?? 0}%)'),
-                  _kpi('IC 68 %', ic68),
-                  _kpi('IC 95 %', ic95),
+                Row(children: [
+                  Expanded(flex: 4, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _kpi('Score / Hausse', '${_d['score_ia'] ?? 0}/100 (${_d['prob_up'] ?? 0}%)'))),
+                  const SizedBox(width: 6),
+                  Expanded(flex: 5, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _kpi('IC 68 %', ic68))),
+                  const SizedBox(width: 6),
+                  Expanded(flex: 5, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _kpi('IC 95 %', ic95))),
                 ]),
               ]);
             }),

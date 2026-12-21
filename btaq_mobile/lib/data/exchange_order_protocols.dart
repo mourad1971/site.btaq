@@ -1,0 +1,47 @@
+import 'package:flutter/foundation.dart';
+class ExchangeOrderProtocols {
+  static const List<String> activeSalles = ['BVMT', 'CSE', 'EGX', 'ASE', 'TADAWUL', 'ADX', 'DFM', 'QSE', 'KWX', 'JSE', 'BRVM'];
+  static String normalize(String ex) => activeSalles.contains(ex.toUpperCase()) ? ex.toUpperCase() : 'BVMT';
+  static final ValueNotifier<String> activeExchange = ValueNotifier<String>('BVMT');
+  static const List<String> codes = ['BVMT', 'CSE', 'EGX', 'ASE', 'TADAWUL', 'ADX', 'DFM', 'QSE', 'KWX', 'JSE', 'BRVM'];
+
+  static const Map<String, Map<String, dynamic>> protocols = {
+    'BVMT': {'sym': 'DT', 'dec': 3, 'feePct': 0.80, 'settlement': 'T+3', 'hasOpcvm': true, 'orders': [['COURS LIMITE', 'Ordre à cours limité'], ['AU MARCHE', 'Ordre au marché (ATP)'], ['MEILLEURE LIMITE', 'À la meilleure limite'], ['SEUIL DECLENCHEMENT', 'À seuil de déclenchement']]},
+    'CSE': {'sym': 'MAD', 'dec': 2, 'feePct': 0.60, 'settlement': 'T+3', 'hasOpcvm': true, 'orders': [['COURS LIMITE', 'Ordre à cours limité'], ['AU MARCHE', 'Ordre au marché (ATP)'], ['MEILLEURE LIMITE', 'À la meilleure limite'], ['SEUIL DECLENCHEMENT', 'Ordre Stop (Seuil)']]},
+    'EGX': {'sym': 'EGP', 'dec': 2, 'feePct': 0.30, 'settlement': 'T+2', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order (Cours limité)'], ['MARKET', 'Market Order (Au marché)'], ['STOP_LIMIT', 'Stop-Limit Order'], ['IOC', 'Immediate or Cancel (IOC)']]},
+    'ASE': {'sym': 'JOD', 'dec': 3, 'feePct': 0.54, 'settlement': 'T+2', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order (Cours limité)'], ['MARKET', 'Market Order (Au marché)'], ['AON', 'All-or-None (Tout ou Rien)']]},
+    'TADAWUL': {'sym': 'SAR', 'dec': 2, 'feePct': 0.155, 'settlement': 'T+2', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order (أمر محدد)'], ['MARKET', 'Market Order (بسعر السوق)'], ['STOP_LOSS', 'Conditional Stop Order'], ['FOK', 'Fill-or-Kill (FOK)'], ['IOC', 'Immediate-or-Cancel (IOC)']]},
+    'ADX': {'sym': 'AED', 'dec': 2, 'feePct': 0.175, 'settlement': 'T+2', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order'], ['MARKET', 'Market Order'], ['STOP_LIMIT', 'Stop-Limit Order'], ['FOK', 'Fill-or-Kill (FOK)'], ['IOC', 'Immediate-or-Cancel (IOC)']]},
+    'DFM': {'sym': 'AED', 'dec': 2, 'feePct': 0.175, 'settlement': 'T+2', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order'], ['MARKET', 'Market Order'], ['STOP_LIMIT', 'Stop-Limit Order'], ['FOK', 'Fill-or-Kill (FOK)'], ['IOC', 'Immediate-or-Cancel (IOC)']]},
+    'QSE': {'sym': 'QAR', 'dec': 2, 'feePct': 0.275, 'settlement': 'T+2', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order'], ['MARKET', 'Market Order'], ['STOP_LOSS', 'Stop-Loss Order'], ['FOK', 'Fill-or-Kill (FOK)']]},
+    'KWX': {'sym': 'KWD', 'dec': 3, 'feePct': 0.125, 'settlement': 'T+3', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order'], ['MARKET', 'Market Order'], ['FOK', 'Fill-or-Kill (FOK)'], ['IOC', 'Immediate-or-Cancel (IOC)']]},
+    'JSE': {'sym': 'ZAR', 'dec': 2, 'feePct': 0.25, 'settlement': 'T+3', 'hasOpcvm': false, 'orders': [['LIMIT', 'Limit Order'], ['MARKET', 'At-Market Order'], ['STOP_LIMIT', 'Stop-Limit Order'], ['FOK', 'Fill-or-Kill (FOK)'], ['ICEBERG', 'Iceberg / Hidden Reserve']]},
+    'BRVM': {'sym': 'FCFA', 'dec': 0, 'feePct': 0.60, 'settlement': 'T+3', 'hasOpcvm': true, 'orders': [['COURS LIMITE', 'Ordre à cours limité'], ['AU MARCHE', 'Ordre au mieux (Fixing)'], ['TOUT OU RIEN', 'Tout ou Rien (Fixing)']]},
+  };
+
+  static const Map<String, Map<String, List<String>>> brokersByExchange = {
+    'CSE': {'ATTIJARI INTERMEDIATION': ['ordres@attijari.ma', '+212 522 47 64 00'], 'BMCE CAPITAL BOURSE': ['bourse@bmcek.co.ma', '+212 522 48 10 01'], 'UPLINE SECURITIES': ['ordres@upline.ma', '+212 522 99 71 71'], 'CDG CAPITAL BOURSE': ['ordres@cdgcapital.ma', '+212 537 66 52 52'], 'AUTRE COURTIER': ['', '']},
+    'EGX': {'EFG HERMES BROKERAGE': ['orders@efg-hermes.com', '+20 2 3535 6499'], 'CI CAPITAL BROKERAGE': ['trading@cicapital.com', '+20 2 2129 2222'], 'BELTONE SECURITIES': ['orders@beltonefinancial.com', '+20 2 2461 6800'], 'AUTRE COURTIER': ['', '']},
+    'ASE': {'ARAB BANK INVEST (AB INVEST)': ['brokerage@ab-invest.net', '+962 6 552 2239'], 'CAPITAL INVESTMENTS': ['trading@capitalinv.jo', '+962 6 520 0330'], 'JORDAN KUWAIT BROKERAGE': ['orders@jkb.com.jo', '+962 6 562 9400'], 'AUTRE COURTIER': ['', '']},
+    'TADAWUL': {'AL RAJHI CAPITAL': ['brokerage@alrajhi-capital.com', '+966 9200 05856'], 'SNB CAPITAL (NCBC)': ['trading@alahlicapital.com', '+966 9200 00232'], 'RIYAD CAPITAL': ['orders@riyadcapital.com', '+966 9200 12299'], 'DERAYAH FINANCIAL': ['support@derayah.com', '+966 9200 24433'], 'AUTRE COURTIER': ['', '']},
+    'ADX': {'FAB SECURITIES': ['fabsecurities@bankfab.com', '+971 2 616 1600'], 'ADCB SECURITIES': ['adcbsecurities@adcb.com', '+971 2 621 1608'], 'INTERNATIONAL SECURITIES': ['orders@intlsecurities.ae', '+971 2 494 2777'], 'AUTRE COURTIER': ['', '']},
+    'DFM': {'EMIRATES NBD SECURITIES': ['enbds@emiratesnbd.com', '+971 600 52 3434'], 'DUBAI ISLAMIC FINANCIAL': ['orders@dib.ae', '+971 4 609 2222'], 'BH MUBASHER FINANCIAL': ['support@bhmubasher.ae', '+971 4 321 1160'], 'AUTRE COURTIER': ['', '']},
+    'QSE': {'QNB FINANCIAL SERVICES': ['qnbfs@qnb.com.qa', '+974 4476 6666'], 'THE GROUP SECURITIES': ['orders@thegroup.com.qa', '+974 4448 7777'], 'COMMERCIAL BANK INVEST': ['cbis@cbq.qa', '+974 4449 5555'], 'AUTRE COURTIER': ['', '']},
+    'KWX': {'NBK CAPITAL (WATANI)': ['brokerage@nbkcapital.com', '+965 2224 6900'], 'KFH CAPITAL': ['trading@kfhcapital.com.kw', '+965 2298 7000'], 'KAMCO INVEST': ['orders@kamcoinvest.com', '+965 2233 6600'], 'AUTRE COURTIER': ['', '']},
+    'JSE': {'STANDARD BANK STOCKBROKING': ['securities@standardbank.co.za', '+27 11 415 7000'], 'FNB STOCKBROKING': ['shareinvesting@fnb.co.za', '+27 87 736 6247'], 'INVESTEC WEALTH & INVEST': ['trading@investec.co.za', '+27 11 286 7000'], 'AUTRE COURTIER': ['', '']},
+    'BRVM': {'SGI HUDSON & CIE': ['ordres@hudson-cie.com', '+225 27 20 31 55 00'], 'CORIS BOURSE': ['ordres@corisbourse.com', '+226 25 33 11 11'], 'IMPEXIS / CGF BOURSE': ['cgfbourse@cgfbourse.com', '+221 33 864 97 97'], 'AUTRE COURTIER': ['', '']},
+  };
+
+  static const Map<String, List<List<dynamic>>> equities = {
+    'CSE': [['ATW', 'Attijariwafa Bank', 565.00, 0.53], ['IAM', 'Itissalat Al-Maghrib', 98.50, -0.20], ['BCP', 'Banque Centrale Populaire', 312.00, 0.32], ['LHM', 'LafargeHolcim Maroc', 1980.00, 0.15], ['TQM', 'Taqa Morocco', 1410.00, 0.42], ['MNG', 'Managem', 2650.00, 0.88], ['BOA', 'Bank of Africa', 194.00, 0.21], ['CIH', 'CIH Bank', 415.00, -0.12]],
+    'EGX': [['COMI', 'Commercial International Bank', 84.50, 1.12], ['TMGH', 'Talaat Moustafa Group', 58.20, 0.86], ['EAST', 'Eastern Company', 29.40, 0.34], ['SWDY', 'Elsewedy Electric', 89.00, -0.45], ['HRHO', 'EFG Holding', 24.80, 0.61], ['ETEL', 'Telecom Egypt', 35.60, 0.28], ['FWRY', 'Fawry Banking Tech', 8.45, 1.40], ['ABUK', 'Abu Qir Fertilizers', 61.20, -0.32]],
+    'ASE': [['ARBK', 'Arab Bank', 4.680, 0.43], ['JOPH', 'Jordan Phosphate Mines', 11.450, 1.05], ['APOT', 'Arab Potash', 27.800, -0.18], ['JOEP', 'Jordan Electric Power', 2.150, 0.47], ['THBK', 'Housing Bank for Trade', 3.550, 0.00], ['JOPT', 'Jordan Petroleum Refinery', 5.120, 0.59]],
+    'TADAWUL': [['2222', 'Saudi Aramco', 27.85, 0.36], ['1120', 'Al Rajhi Bank', 94.20, 0.85], ['1180', 'Saudi National Bank (SNB)', 35.40, -0.28], ['2010', 'SABIC', 68.50, 0.44], ['7010', 'stc (Saudi Telecom)', 41.30, 0.49], ['2082', 'ACWA Power', 395.00, 1.15], ['1010', 'Riyad Bank', 28.60, 0.35], ['2280', 'Almarai Company', 57.80, -0.17]],
+    'ADX': [['IHC', 'International Holding Co.', 405.00, 0.25], ['FAB', 'First Abu Dhabi Bank', 13.80, 0.73], ['EAND', 'e& (Emirates Telecom)', 16.90, -0.12], ['ADNOCGAS', 'ADNOC Gas', 3.48, 0.58], ['ALDAR', 'Aldar Properties', 7.65, 0.92], ['ADCB', 'Abu Dhabi Commercial Bank', 10.45, 0.38]],
+    'DFM': [['EMAAR', 'Emaar Properties', 12.40, 1.22], ['ENBD', 'Emirates NBD', 20.80, 0.48], ['DIB', 'Dubai Islamic Bank', 7.15, 0.28], ['DEWA', 'Dubai Electricity & Water', 2.78, 0.36], ['SALIK', 'Salik Company', 5.42, 0.74], ['DFM', 'Dubai Financial Market', 1.54, -0.65]],
+    'QSE': [['QNBK', 'QNB Group', 17.20, 0.58], ['IQCD', 'Industries Qatar', 13.45, -0.37], ['QIBK', 'Qatar Islamic Bank', 21.10, 0.47], ['ORDS', 'Ooredoo', 11.85, 0.25], ['QGTS', 'Nakilat', 4.32, 0.93], ['CBQK', 'Commercial Bank of Qatar', 4.48, 0.22]],
+    'KWX': [['NBK', 'National Bank of Kuwait', 0.895, 0.34], ['KFH', 'Kuwait Finance House', 0.742, 0.54], ['ZAIN', 'Mobile Telecom (Zain)', 0.468, -0.21], ['AGLTY', 'Agility Public Warehousing', 0.254, 0.79], ['MABANEE', 'Mabanee Company', 0.815, 0.37], ['BOUBYAN', 'Boubyan Bank', 0.578, 0.17]],
+    'JSE': [['NPN', 'Naspers Ltd', 4120.00, 1.15], ['FSR', 'FirstRand Ltd', 78.50, 0.64], ['SBK', 'Standard Bank Group', 234.00, -0.34], ['MTN', 'MTN Group', 92.40, 0.87], ['SOL', 'Sasol Ltd', 98.20, -0.61], ['AGL', 'Anglo American plc', 545.00, 0.74], ['SHP', 'Shoprite Holdings', 298.00, 0.40]],
+    'BRVM': [['SNTS', 'Sonatel (Sénégal)', 23500, 0.43], ['SGBC', 'Soc. Générale Côte d\'Ivoire', 20400, 0.25], ['ETIT', 'Ecobank Transnational', 17, 0.00], ['ONTBF', 'Onatel (Burkina Faso)', 2650, 0.38], ['PALC', 'Palm Côte d\'Ivoire', 5100, -0.39], ['BOABF', 'Bank of Africa Burkina', 3850, 0.52], ['SIBC', 'Soc. Ivoirienne de Banque', 3600, 0.28]],
+  };
+}

@@ -11,6 +11,7 @@ class AnalyticsPortfolioScreen extends StatefulWidget {
 }
 
 class _AnalyticsPortfolioScreenState extends State<AnalyticsPortfolioScreen> {
+  String get _curr => const {'BVMT':'DT','TADAWUL':'SAR','JSE':'ZAR','EGX':'EGP','KWX':'KWD','ADX':'AED','CSE':'MAD','DFM':'AED','QSE':'QAR','BRVM':'FCFA','ASE':'JOD'}[ApiClient.selectedExchange.toUpperCase()] ?? 'DT';
   List<Map<String, dynamic>> _actions = [];
   List<dynamic> _alerts = [];
   String _tk = 'BIAT', _err = '', _alertScope = 'CIBLE', _alertTk = 'BIAT', _dir = '+';
@@ -29,7 +30,7 @@ class _AnalyticsPortfolioScreenState extends State<AnalyticsPortfolioScreen> {
 
   Future<void> _init() async {
     try {
-      final m = await ApiClient.getAny('/market/instruments').catchError((_) => <String, dynamic>{});
+      final m = await ApiClient.getAny('/market/exchange/${ApiClient.selectedExchange}').catchError((_) => <String, dynamic>{});
       final al = await ApiClient.getAny('/alerts').catchError((_) => <String, dynamic>{});
       final rawL = m['actions'] ?? m['items'] ?? m['equities'] ?? []; final acts = rawL is List ? rawL.map((e) => Map<String, dynamic>.from(e)).toList() : <Map<String, dynamic>>[];
       if (mounted) setState(() { _actions = acts; if (acts.isNotEmpty && !acts.any((e) => e['ticker'] == _tk)) _tk = '${acts.first['ticker']}'; _alerts = al['alerts'] is List ? al['alerts'] : []; });
@@ -40,14 +41,14 @@ class _AnalyticsPortfolioScreenState extends State<AnalyticsPortfolioScreen> {
   Future<void> _loadTech() async {
     setState(() { _loading = true; _err = ''; });
     try {
-      final t = Map<String, dynamic>.from(await ApiClient.getAny('/titres/$_tk/analyse?days=$_days'));
+      final t = Map<String, dynamic>.from(await ApiClient.getAny('/titres/$_tk/analyse?days=$_days&exchange=${ApiClient.selectedExchange}'));
       if (mounted) setState(() { _tech = t; _selIdx = null; });
     } catch (e) { if (mounted) setState(() => _err = '$e'); }
     if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _extractAudit() async {
-    final res = await ApiClient.getAny('/titres/$_tk/audit-report');
+    final res = await ApiClient.getAny('/titres/$_tk/audit-report?exchange=${ApiClient.selectedExchange}');
     final txt = '${res['report_text'] ?? ''}';
     if (!mounted) return;
     showDialog(context: context, builder: (_) => AlertDialog(
@@ -102,21 +103,21 @@ class _AnalyticsPortfolioScreenState extends State<AnalyticsPortfolioScreen> {
       body: _loading && _tech == null ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(12), children: [
         if (_err.isNotEmpty) proCard(Text('Erreur: $_err', style: const TextStyle(color: Colors.red))),
         proCard(Row(children: [
-          Expanded(child: DropdownButton<String>(isExpanded: true, underline: const SizedBox(), value: _actions.any((e) => '${e['ticker']}' == _tk) ? _tk : null, items: _actions.map((e) => DropdownMenuItem(value: '${e['ticker']}', child: Text('${e['ticker']} \u2014 ${e['name']}', overflow: TextOverflow.ellipsis))).toList(), onChanged: (val) { setState(() => _tk = val ?? _tk); _loadTech(); })),
+          Expanded(child: InkWell(onTap: () { final sorted = List<Map<String, dynamic>>.from(_actions)..sort((a, b) => '${a['ticker']}'.compareTo('${b['ticker']}')); String q = ''; showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF0A192F), builder: (ctx) => StatefulBuilder(builder: (ctx, setM) { final flt = sorted.where((e) => '${e['ticker']} ${e['name']}'.toLowerCase().contains(q.toLowerCase())).toList(); return SizedBox(height: MediaQuery.of(ctx).size.height * 0.72, child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [TextField(autofocus: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'Rechercher m\u00e9mo ou soci\u00e9t\u00e9 (A \u2192 Z)...', hintStyle: TextStyle(color: Colors.white54), prefixIcon: Icon(Icons.search, color: Color(0xFFFFD4AF37))), onChanged: (v) => setM(() => q = v)), const SizedBox(height: 8), Expanded(child: ListView.builder(itemCount: flt.length, itemBuilder: (_, i) { final e = flt[i]; return ListTile(dense: true, title: Text('${e['ticker']} \u2014 ${e['name']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(ctx); setState(() => _tk = '${e['ticker']}'); _loadTech(); }); }))]))); })); }, child: Row(children: [const Icon(Icons.search, size: 16, color: Color(0xFFFFD4AF37)), const SizedBox(width: 6), Expanded(child: Text(_actions.firstWhere((e) => '${e['ticker']}' == _tk, orElse: () => {'ticker': _tk, 'name': ''})['name'].toString().isNotEmpty ? '$_tk \u2014 ${_actions.firstWhere((e) => '${e['ticker']}' == _tk)['name']}' : _tk, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))), const Icon(Icons.arrow_drop_down)]))),
           const SizedBox(width: 8),
           SizedBox(width: 90, child: DropdownButton<int>(isExpanded: true, underline: const SizedBox(), value: _days, items: const [DropdownMenuItem(value: 60, child: Text('3M')), DropdownMenuItem(value: 120, child: Text('6M')), DropdownMenuItem(value: 252, child: Text('1A'))], onChanged: (d) { setState(() => _days = d ?? 120); _loadTech(); })),
         ])),
         if (_tech != null) ...[
           proBanner('${_tech!['ticker']} \u2014 ${_tech!['name']}', 'Secteur: ${_tech!['sector']} \u2022 Signal: ${_tech!['signal']} (${v >= 0 ? '+' : ''}$v %)'),
           Row(children: [
-            Expanded(child: proKpiCard('Cours Actuel', '${_tech!['price']} TND', 'Bas 52s: ${_tech!['low_52w']}', badgeColor: const Color(0xFF0A192F))),
+            Expanded(child: proKpiCard('Cours Actuel', '${_tech!['price']} $_curr', 'Bas 52s: ${_tech!['low_52w']}', badgeColor: const Color(0xFF0A192F))),
             const SizedBox(width: 8),
-            Expanded(child: proKpiCard('Plus Haut 52 sem.', '${_tech!['high_52w']} TND', 'Couloir: ${_tech!['couloir_pct']} %', badgeColor: const Color(0xFF0A192F))),
+            Expanded(child: proKpiCard('Plus Haut 52 sem.', '${_tech!['high_52w']} $_curr', 'Couloir: ${_tech!['couloir_pct']} %', badgeColor: const Color(0xFF0A192F))),
           ]),
           Row(children: [
             Expanded(child: proKpiCard('RSI (14)', '${_tech!['rsi14']}', 'Zone 30 / 70', badgeColor: const Color(0xFF0A192F))),
             const SizedBox(width: 8),
-            Expanded(child: proKpiCard('MACD / ATR(14)', '${_tech!['macd']}', 'ATR: ${_tech!['atr14']} TND', badgeColor: const Color(0xFF15803D))),
+            Expanded(child: proKpiCard('MACD / ATR(14)', '${_tech!['macd']}', 'ATR: ${_tech!['atr14']} $_curr', badgeColor: const Color(0xFF15803D))),
           ]),
           if (series.length >= 2) proCard(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -156,7 +157,7 @@ class _AnalyticsPortfolioScreenState extends State<AnalyticsPortfolioScreen> {
                                           boxShadow: const [BoxShadow(color: Color(0x1F1D4ED8), blurRadius: 8, offset: Offset(0, 3))],
                                         ),
                                         child: Text(
-                                          '${pt['date']}  \u2022  Cours: ${pt['close']} TND\nMM20: ${pt['sma20'] ?? '-'}  \u2022  MM50: ${pt['sma50'] ?? '-'}',
+                                          '${pt['date']}  \u2022  Cours: ${pt['close']} $_curr\nMM20: ${pt['sma20'] ?? '-'}  \u2022  MM50: ${pt['sma50'] ?? '-'}',
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E3A8A)),
                                         ),
@@ -196,8 +197,7 @@ class _AnalyticsPortfolioScreenState extends State<AnalyticsPortfolioScreen> {
             IconButton(constraints: const BoxConstraints(), padding: EdgeInsets.zero, icon: const Icon(Icons.delete_outline, size: 17, color: Colors.red), tooltip: 'Supprimer', onPressed: () => _deleteAlert(a['id'])),
           ]))),
           ])),
-        ],
-      ]),
+        ] ]),
     );
   }
 }

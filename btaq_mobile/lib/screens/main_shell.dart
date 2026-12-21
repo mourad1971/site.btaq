@@ -1,4 +1,6 @@
-﻿import 'drawer_pager_screen.dart';
+import '../data/exchange_order_protocols.dart';
+import '../services/device_guard_service.dart';
+import 'drawer_pager_screen.dart';
 import 'exchange_vitrine_screen.dart';
 import 'projection_ia_screen.dart';
 import 'forum_guide_screen.dart';
@@ -35,18 +37,18 @@ class _MainShellState extends State<MainShell> {
   String? _activeExCode;
   String? _activeExName;
   List<dynamic> _titres = [];
-  final List<Widget> _pages = const [GlobalVitrineScreen(), CeaSimulatorScreen(), VirtualPortfolioScreen(), AccountScreen()];
-  final List<String> _titles = const ['\u03b2TAQ.AI \u2022 Accueil', 'Simulateur CEA (LF 2026)', 'Compte Virtuel BVMT', 'Mon Compte & Abonnement'];
+  final List<Widget> _pages = const [GlobalVitrineScreen(), QuantDictionaryScreen(), VirtualPortfolioScreen(), AccountScreen()];
+  final List<String> _titles = const ['\u03b2TAQ.AI \u2022 Accueil', 'Dictionnaire Quant & IA', 'Compte Virtuel', 'Mon Compte & Abonnement'];
 
   @override void initState() {
     MainShell.onSwitchTab = (i) { if (mounted) _goTab(i); };
     MainShell.onOpenExchange = (c, n) { if (mounted) setState(() { _idx = 0; _activeExCode = c; _activeExName = n; }); };
-    MainShell.onCloseExchange = () { if (mounted) setState(() { _activeExCode = null; _activeExName = null; }); }; super.initState(); _loadComptes(); }
+    MainShell.onCloseExchange = () { if (mounted) setState(() { _activeExCode = null; _activeExName = null; ApiClient.selectedExchange = 'BVMT'; ExchangeOrderProtocols.activeExchange.value = 'BVMT'; }); }; super.initState(); _loadComptes(); }
   Future<void> _dialogNewAccount() async {
-    final nameC = TextEditingController(text: 'Compte BVMT');
+    final nameC = TextEditingController(text: 'Compte Principal');
     final cashC = TextEditingController(text: '25000');
-    final brkC = TextEditingController(text: 'COURTIER TEST BVMT');
-    final mailC = TextEditingController(text: 'courtier.test@btaq.tn');
+    final brkC = TextEditingController(text: 'COURTIER TEST');
+    final mailC = TextEditingController(text: 'btaq.tn@gmail.com');
     String env = 'CTO';
     final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setS) => AlertDialog(
       title: const Text('Nouveau Compte Réel'),
@@ -67,8 +69,8 @@ class _MainShellState extends State<MainShell> {
   Future<void> _dialogBroker() async {
     if (_comptes.isEmpty) { await _dialogNewAccount(); return; }
     final acc = _comptes[_selAcc];
-    final brkC = TextEditingController(text: '${acc['broker'] ?? 'COURTIER TEST BVMT'}');
-    final mailC = TextEditingController(text: '${acc['broker_email'] ?? 'courtier.test@btaq.tn'}');
+    final brkC = TextEditingController(text: '${acc['broker'] ?? 'COURTIER TEST'}');
+    final mailC = TextEditingController(text: '${acc['broker_email'] ?? 'btaq.tn@gmail.com'}');
     final refC = TextEditingController(text: '${acc['broker_client_ref'] ?? ''}');
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Configuration Courtier'),
@@ -76,7 +78,7 @@ class _MainShellState extends State<MainShell> {
         TextField(controller: brkC, decoration: const InputDecoration(labelText: 'Intermédiaire en Bourse')),
         TextField(controller: mailC, decoration: const InputDecoration(labelText: 'E-mail de transmission')),
         TextField(controller: refC, decoration: const InputDecoration(labelText: 'Référence client')),
-        TextButton.icon(onPressed: () { brkC.text = 'COURTIER TEST BVMT'; mailC.text = 'courtier.test@btaq.tn'; }, icon: const Icon(Icons.bolt, size: 16), label: const Text('Utiliser Courtier Test BVMT')),
+        TextButton.icon(onPressed: () { brkC.text = 'COURTIER TEST'; mailC.text = 'btaq.tn@gmail.com'; }, icon: const Icon(Icons.bolt, size: 16), label: const Text('Utiliser Courtier Test')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer'))],
     ));
@@ -104,6 +106,14 @@ class _MainShellState extends State<MainShell> {
     if (!mounted) return;
     final a = _comptes.isNotEmpty ? _comptes[_selAcc] : <String, dynamic>{};
     await Navigator.push(context, MaterialPageRoute(builder: (_) => DrawerModulesPagerScreen(initialIndex: idx, acc: a, titres: t, onRefresh: _loadComptes)));
+    DeviceGuardService.kickedReason.addListener(() {
+      final msg = DeviceGuardService.kickedReason.value;
+      if (msg != null && mounted) {
+        DeviceGuardService.kickedReason.value = null;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text(msg)));
+        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+      }
+    });
     _loadComptes();
   }
 
@@ -117,6 +127,14 @@ class _MainShellState extends State<MainShell> {
 
 
     await Navigator.push(context, MaterialPageRoute(builder: (_) => b(_comptes[_selAcc])));
+    DeviceGuardService.kickedReason.addListener(() {
+      final msg = DeviceGuardService.kickedReason.value;
+      if (msg != null && mounted) {
+        DeviceGuardService.kickedReason.value = null;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text(msg)));
+        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+      }
+    });
     _loadComptes();
   }
 
@@ -136,33 +154,33 @@ class _MainShellState extends State<MainShell> {
   @override Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(backgroundColor: kNavy, foregroundColor: Colors.white, title: Text((_idx == 0 && _activeExName != null) ? '$_activeExName ($_activeExCode)' : _titles[_idx], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)), actions: [if (_idx == 0 && _activeExCode != null) TextButton.icon(onPressed: () => setState(() { _activeExCode = null; _activeExName = null; }), icon: const Icon(Icons.public, color: kGold, size: 18), label: const Text('Bourses', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 12)))]),
+      appBar: AppBar(backgroundColor: kNavy, foregroundColor: Colors.white, title: Text((_idx == 0 && _activeExName != null) ? '$_activeExName ($_activeExCode)' : _titles[_idx], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)), actions: [if (_idx == 0 && _activeExCode != null) TextButton.icon(onPressed: () => setState(() { _activeExCode = null; _activeExName = null; ApiClient.selectedExchange = 'BVMT'; ExchangeOrderProtocols.activeExchange.value = 'BVMT'; }), icon: const Icon(Icons.public, color: kGold, size: 18), label: const Text('Bourses', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 12)))]),
       onDrawerChanged: (o) { if (o) _loadComptes(); },
       drawer: Drawer(width: 255, backgroundColor: const Color(0xFFF1F5F9), child: SafeArea(child: ListView(padding: EdgeInsets.zero, children: [
         Container(padding: const EdgeInsets.all(14), decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0A192F), Color(0xFF1E3A5F)])), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('PORTEFEUILLE R\u00c9EL BVMT', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 12.5)),
+          const Text('PORTEFEUILLE R\u00c9EL', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 12.5)),
           const SizedBox(height: 6),
           if (_comptes.isNotEmpty) DropdownButton<int>(dropdownColor: kNavy, value: _selAcc, isExpanded: true, underline: const SizedBox(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5), items: List.generate(_comptes.length, (i) => DropdownMenuItem(value: i, child: Text('${_comptes[i]['account_name'] ?? 'Compte'} (${_comptes[i]['envelope'] ?? 'CTO'})', overflow: TextOverflow.ellipsis))), onChanged: (v) => setState(() => _selAcc = v ?? 0))
           else const Text('Aucun compte configur\u00e9', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
             const SizedBox(height: 8), Row(children: [Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: kGold, side: const BorderSide(color: kGold), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4)), onPressed: _dialogNewAccount, icon: const Icon(Icons.add, size: 14), label: const Text('+ Compte', style: TextStyle(fontSize: 11)))), const SizedBox(width: 6), Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4)), onPressed: _dialogBroker, icon: const Icon(Icons.settings, size: 14), label: const Text('Courtier', style: TextStyle(fontSize: 11))))]),
         ])),
         const SizedBox(height: 8),
-            _item(Icons.swap_horiz, 'Spot BVMT', const Color(0xFF15803D), () => _openPager(0, needAcc: true)),
-            _item(Icons.candlestick_chart, "Carnet d'Ordres Temps R\u00e9el", const Color(0xFFD4AF37), () => _openPager(1)),
-        _item(Icons.flash_on, 'Carnet Lignes D\u00e9tenues', const Color(0xFFD4AF37), () => _openPager(2, needAcc: true)),
-        _item(Icons.account_balance_wallet, 'Tr\u00e9sorerie & Loi 96-112', const Color(0xFF0A192F), () => _openPager(3, needAcc: true)),
+            _item(Icons.swap_horiz, 'Spot', const Color(0xFF0A192F), () => _openPager(0, needAcc: true)),
+            _item(Icons.candlestick_chart, "Carnet d'Ordres Temps R\u00e9el", const Color(0xFF0A192F), () => _openPager(1)),
+        _item(Icons.flash_on, 'Carnet Lignes D\u00e9tenues', const Color(0xFF0A192F), () => _openPager(2, needAcc: true)),
+        _item(Icons.account_balance_wallet, ApiClient.selectedExchange == 'BVMT' ? 'Tr\u00e9sorerie & Loi 96-112' : 'Tr\u00e9sorerie & Esp\u00e8ces', const Color(0xFF0A192F), () => _openPager(3, needAcc: true)),
         _item(Icons.ssid_chart, 'Analyse Technique & Alertes', const Color(0xFF0A192F), () => _openPager(4, needAcc: true)),
       const Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text('OUTILS IA & COMMUNAUT\u00c9', style: TextStyle(color: kNavy, fontWeight: FontWeight.bold, fontSize: 11))),
       _item(Icons.auto_graph, 'Projection IA & Golden Cross', kNavy, () => _openPager(5)),
       _item(Icons.forum, 'Forum Traders (Membres)', const Color(0xFF0A192F), () => _openPager(6)),
       _item(Icons.mark_chat_unread_outlined, 'Messagerie S\u00e9curis\u00e9e', const Color(0xFF0A192F), () => _openPager(7)),
               _item(Icons.auto_stories, 'Dictionnaire Bourse & Quant', const Color(0xFF0A192F), () => _openPager(8)),
-              _item(Icons.menu_book, 'Manuel de l\u2019Application / Guide', const Color(0xFFD4AF37), () => _openPager(9)),
+              _item(Icons.menu_book, 'Manuel de l\u2019Application / Guide', const Color(0xFF0A192F), () => _openPager(9)),
       ]))),
       body: (_idx == 0 && _activeExCode != null) ? ExchangeVitrineBody(exchangeCode: _activeExCode!, exchangeName: _activeExName ?? _activeExCode!) : _pages[_idx],
       bottomNavigationBar: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, children: [const BottomForumRequestBar(), BottomNavigationBar(currentIndex: _idx, type: BottomNavigationBarType.fixed, selectedItemColor: const Color(0xFFD4AF37), unselectedItemColor: Colors.blueGrey, onTap: _goTab, items: const [
         BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: 'Accueil'),
-        BottomNavigationBarItem(icon: Icon(Icons.calculate_outlined), activeIcon: Icon(Icons.calculate), label: 'Simulateur CEA'),
+        BottomNavigationBarItem(icon: Icon(Icons.calculate_outlined), activeIcon: Icon(Icons.calculate), label: 'Quant & IA'),
         BottomNavigationBarItem(icon: Icon(Icons.candlestick_chart_outlined), activeIcon: Icon(Icons.candlestick_chart), label: 'Compte Virtuel'),
         BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: 'Mon Compte'),
       ]),])),

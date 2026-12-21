@@ -266,14 +266,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final mn = pts.reduce(min), mx = pts.reduce(max), estPx = _isMkt ? _lastPx : _curPx;
     final estTot = (double.tryParse(_qty.text) ?? 0) * estPx * (_side == 'ACHAT' ? (1 + _feeRate) : (1 - _feeRate));
     return Scaffold(backgroundColor: _bg,
-      appBar: AppBar(backgroundColor: _bg, foregroundColor: Colors.white, title: Row(children: [
-        Text('Spot $_ex', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)), const SizedBox(width: 8),
-        ChoiceChip(visualDensity: VisualDensity.compact, label: const Text('Actions', style: TextStyle(fontSize: 10.5)), selected: _kind == 'ACTION',
+      appBar: AppBar(backgroundColor: _bg, foregroundColor: Colors.white, titleSpacing: 4, title: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(children: [
+        Text('Spot $_ex', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)), const SizedBox(width: 6),
+        ChoiceChip(visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, label: const Text('Actions', style: TextStyle(fontSize: 10.5)), selected: _kind == 'ACTION',
           onSelected: (_) => setState(() { _kind = 'ACTION'; _syncPx(); })), const SizedBox(width: 4),
-        ChoiceChip(label: Text('OPCVM (${_inst.where((e) => e['kind'] == 'OPCVM').length})', style: const TextStyle(fontSize: 11)),
-          selected: _kind == 'OPCVM', onSelected: (_) => setState(() { _kind = 'OPCVM'; _syncPx(); }))]),
-        actions: [IconButton(icon: const Icon(Icons.qr_code_2, color: kGold, size: 20),
-          onPressed: () => _showTicket({'side': _side, 'ticker': _ticker, 'qty': _qty.text, 'price': estPx.toStringAsFixed(_dec)})),
+        ChoiceChip(visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, label: Text('OPCVM (${_inst.where((e) => e['kind'] == 'OPCVM').length})', style: const TextStyle(fontSize: 10.5)),
+          selected: _kind == 'OPCVM', onSelected: (_) => setState(() { _kind = 'OPCVM'; _syncPx(); }))])),
+        actions: [
           IconButton(icon: const Icon(Icons.refresh, size: 20), onPressed: _busy ? null : _reload)]),
       body: ListView(padding: const EdgeInsets.all(10), children: [
         Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xFF102A43), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.5))), child: Row(children: [const Icon(Icons.lock_outline, color: Color(0xFF38BDF8), size: 15), const SizedBox(width: 6), Expanded(child: Text(_acc.isEmpty ? 'Compte et lignes verrouill\u00e9s : $_ex ($_curr)' : 'Compte $_ex ($_curr) \u2022 ${_acc['account_name']} (${_acc['broker'] ?? ''})', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600))), const Text('ISOLEMENT ACTIF', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5, fontWeight: FontWeight.bold))])),
