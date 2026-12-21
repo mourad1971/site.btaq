@@ -1,4 +1,4 @@
-﻿import '../widgets/pro_widgets.dart';
+import '../widgets/pro_widgets.dart';
 import 'dart:async';
 import 'orders_screen.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +53,7 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
     final isEn = ApiClient.selectedLang == 'en';
     final flt = _chapters.where((c) => _q.isEmpty || (isEn ? '${c[1]} ${c[3]}' : '${c[0]} ${c[2]}').toLowerCase().contains(_q)).toList();
     return Scaffold(
-      backgroundColor: const Color(0xFF0A192F),
+      backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A192F), foregroundColor: Colors.white,
         title: Text(isEn ? 'Interactive User Manual' : 'Manuel Utilisateur Interactif', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
@@ -62,17 +62,17 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 6), child: TextField(
           onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
-          decoration: InputDecoration(prefixIcon: const Icon(Icons.search, color: Color(0xFFD4AF37)), hintText: isEn ? 'Search a module (CEA, QR, PIN, IA)...' : 'Rechercher un module (CEA, QR, PIN, IA)...', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search, color: Color(0xFF0A192F)), hintText: isEn ? 'Search a module (CEA, QR, PIN, IA)...' : 'Rechercher un module (CEA, QR, PIN, IA)...', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1)))),
         )),
         Expanded(child: ListView.builder(
           padding: const EdgeInsets.all(14), itemCount: flt.length,
           itemBuilder: (_, i) => Container(
             margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFF112240), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(isEn ? flt[i][1] : flt[i][0], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFFD4AF37))),
+              Text(isEn ? flt[i][1] : flt[i][0], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0A192F))),
               const SizedBox(height: 6),
-              Text(isEn ? flt[i][3] : flt[i][2], style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFE2E8F0))),
+              Text(isEn ? flt[i][3] : flt[i][2], style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF334155))),
             ]),
           ),
         )),
@@ -135,7 +135,7 @@ class _LiveOrderbookScreenState extends State<LiveOrderbookScreen> {
   @override Widget build(BuildContext context) {
     final flt = _items.where((e) => _q.isEmpty || (e['marketMnemo'] ?? '').toString().toUpperCase().contains(_q)).toList();
     return Scaffold(backgroundColor: const Color(0xFF0A192F), appBar: AppBar(backgroundColor: const Color(0xFF0A192F), foregroundColor: const Color(0xFFD4AF37), title: const Text('Carnet d\u2019Ordres Temps R\u00e9el BVMT'), actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)]), body: Column(children: [
-      Padding(padding: const EdgeInsets.all(10), child: TextField(style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'Filtrer valeur (BIAT, SFBT)...', hintStyle: const TextStyle(color: Colors.white54), prefixIcon: const Icon(Icons.search, color: Color(0xFFD4AF37)), filled: true, fillColor: const Color(0xFF0A192F), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))), onChanged: (v) => setState(() => _q = v.trim().toUpperCase()))),
+      Padding(padding: const EdgeInsets.all(10), child: TextField(style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'Filtrer valeur (BIAT, SFBT)...', hintStyle: const TextStyle(color: Colors.white54), prefixIcon: const Icon(Icons.search, color: Color(0xFF0A192F)), filled: true, fillColor: const Color(0xFF0A192F), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))), onChanged: (v) => setState(() => _q = v.trim().toUpperCase()))),
         if (_items.isNotEmpty) _buildMarketFearRadar(),
         Expanded(child: ListView.builder(itemCount: flt.length, itemBuilder: (_, i) { final a = flt[i]; final v = numD(a['marketVarPrevClose']); final tk = '${a['marketMnemo'] ?? ''}'; return Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: Material(color: const Color(0xFF0A192F), borderRadius: BorderRadius.circular(10), child: InkWell(borderRadius: BorderRadius.circular(10), splashColor: const Color(0xFFD4AF37).withOpacity(0.25), onTap: () async { Map<String, dynamic> acc = {'id': 0, 'account_name': 'Compte Principal BVMT', 'cash_dt': 100000.0}; try { final r = await ApiClient.getAny('/real-portfolio/accounts'); if (r is List && r.isNotEmpty) acc = Map<String, dynamic>.from(r.first as Map); } catch (_) {} if (!context.mounted) return; Navigator.push(context, MaterialPageRoute(builder: (_) => OrdersScreen(acc: acc, titres: const [], onRefresh: () async {}, initialTicker: tk))); }, child: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.35))), child: Row(children: [Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(tk, style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 15)), Text('Qté: ${a['marketQuantity'] ?? 0} • Ordres: ${a['marketTradeCount'] ?? 0}', style: const TextStyle(color: Colors.black54, fontSize: 11))])), Expanded(child: Text('Achat: ${a['marketBidPrice'] ?? '-'}', style: const TextStyle(color: Color(0xFF10B981), fontSize: 12))), Expanded(child: Text('Vente: ${a['marketAskPrice'] ?? '-'}', style: const TextStyle(color: Color(0xFFEF4444), fontSize: 12))), Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${a['marketLastTradePrice'] ?? a['marketReferencePrice'] ?? '-'}', style: const TextStyle(color: const Color(0xFF112240), fontWeight: FontWeight.bold)), Text('${v >= 0 ? '+' : ''}${v.toStringAsFixed(2)}%', style: TextStyle(color: v > 0 ? const Color(0xFF10B981) : (v < 0 ? const Color(0xFFEF4444) : Colors.black54), fontSize: 11))]), const SizedBox(width: 6), const Icon(Icons.chevron_right, color: Color(0xFFD4AF37), size: 18)]))))); })),
     ]));

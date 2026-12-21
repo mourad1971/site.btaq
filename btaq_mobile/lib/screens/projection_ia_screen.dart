@@ -1,3 +1,4 @@
+import '../data/exchange_order_protocols.dart';
 import '../widgets/pro_widgets.dart';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
@@ -9,17 +10,25 @@ class ProjectionIaScreen extends StatefulWidget {
 }
 
 class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
+  String get _curr => const {'BVMT':'DT','TADAWUL':'SAR','JSE':'ZAR','EGX':'EGP','KWX':'KWD','ADX':'AED','CSE':'MAD','DFM':'AED','QSE':'QAR','BRVM':'FCFA','ASE':'JOD'}[ApiClient.selectedExchange.toUpperCase()] ?? 'DT';
   String _tk = 'BIAT'; Map<String, String> _lblMap = {}; List<String> _allTks = []; int _hz = 15; int? _selStep; bool _ld = true; Map<String, dynamic> _d = {};
   String _extractTk(dynamic e) => (e is Map ? (e['ticker'] ?? '') : e).toString().trim();
-  @override void initState() { super.initState(); if (widget.titres.isNotEmpty) { final f = _extractTk(widget.titres.first); if (f.isNotEmpty) _tk = f; } _loadTitres(); _load(); }
+  @override void initState() {
+    super.initState();
+    final ex = ApiClient.selectedExchange.toUpperCase();
+    final seeds = ExchangeOrderProtocols.equities[ex];
+    if (ex != 'BVMT' && seeds != null && seeds.isNotEmpty) { _tk = '${seeds.first[0]}'; }
+    else if (widget.titres.isNotEmpty) { final f = _extractTk(widget.titres.first); if (f.isNotEmpty) _tk = f; }
+    _loadTitres(); _load();
+  }
   Future<void> _loadTitres() async {
     try {
-      final m = await ApiClient.getAny('/market/instruments');
-      final raw = m['actions'] ?? m['items'] ?? m['equities'] ?? [];
+      final m = await ApiClient.getAny('/market/exchange/${ApiClient.selectedExchange}');
+      final raw = m['actions'] ?? m['items'] ?? m['equities'] ?? m['instruments'] ?? [];
       if (raw is List && raw.isNotEmpty && mounted) {
         final mp = <String, String>{};
         for (final e in raw) { if (e is Map && e['ticker'] != null) mp['${e['ticker']}'] = '${e['ticker']} \u2014 ${e['name'] ?? ''}'; }
-        setState(() { _lblMap = mp; _allTks = mp.keys.toList(); });
+        setState(() { _lblMap = mp; _allTks = mp.keys.toList(); if (_allTks.isNotEmpty && !_allTks.contains(_tk)) { _tk = _allTks.first; _load(); } });
       }
     } catch (_) {}
   }
@@ -35,10 +44,10 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
     final crosses = (_d['crosses'] is List) ? _d['crosses'] as List : [];
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9),
-      appBar: AppBar(backgroundColor: const Color(0xFF0A192F), foregroundColor: const Color(0xFFD4AF37), title: const Text('Projection IA & Golden Cross')),
+      appBar: AppBar(backgroundColor: const Color(0xFF0A192F), foregroundColor: const Color(0xFFD4AF37), title: Text('Projection IA • ${ApiClient.selectedExchange}')),
       body: _ld ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(14), children: [
         Row(children: [
-          Expanded(child: DropdownButtonFormField<String>(isExpanded: true, value: _tk, decoration: const InputDecoration(labelText: 'Valeur BVMT', filled: true, fillColor: Colors.white), items: tks.map((t) => DropdownMenuItem(value: t, child: Text(_lblMap[t] ?? t, overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) { if (v != null) { _tk = v; _load(); } })),
+          Expanded(child: InkWell(onTap: () { final sorted = List<String>.from(tks)..sort((a, b) => a.compareTo(b)); String q = ''; showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF0A192F), builder: (ctx) => StatefulBuilder(builder: (ctx, setM) { final flt = sorted.where((t) => '${_lblMap[t] ?? t}'.toLowerCase().contains(q.toLowerCase())).toList(); return SizedBox(height: MediaQuery.of(ctx).size.height * 0.72, child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [TextField(autofocus: true, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'Rechercher valeur ${ApiClient.selectedExchange} (A \u2192 Z)...', hintStyle: TextStyle(color: Colors.white54), prefixIcon: Icon(Icons.search, color: Color(0xFFFFD4AF37))), onChanged: (v) => setM(() => q = v)), const SizedBox(height: 8), Expanded(child: ListView.builder(itemCount: flt.length, itemBuilder: (_, i) { final t = flt[i]; return ListTile(dense: true, title: Text(_lblMap[t] ?? t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(ctx); setState(() => _tk = t); _load(); }); }))]))); })); }, child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)), child: Row(children: [const Icon(Icons.search, size: 18, color: Color(0xFF0A192F)), const SizedBox(width: 8), Expanded(child: Text(_lblMap[_tk] ?? _tk, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF0A192F), fontWeight: FontWeight.bold))), const Icon(Icons.arrow_drop_down, color: Color(0xFF0A192F))])))),
           const SizedBox(width: 10),
           DropdownButton<int>(value: _hz, items: [5, 10, 15, 20, 30].map((h) => DropdownMenuItem(value: h, child: Text('${h}j'))).toList(), onChanged: (v) { if (v != null) { _hz = v; _load(); } }),
         ]),
@@ -88,7 +97,7 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
                   if (ok) Positioned(top: 8, left: 52, right: 14, child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFD97706), width: 1.2)),
-                    child: Text('J+${_selStep! + 1} \u2022 M\u00e9diane: ${p50[_selStep!].toStringAsFixed(2)} TND\nIC 68%: [${p16[_selStep!].toStringAsFixed(2)} ; ${p84[_selStep!].toStringAsFixed(2)}]', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+                    child: Text('J+${_selStep! + 1} \u2022 M\u00e9diane: ${p50[_selStep!].toStringAsFixed(2)} $_curr\nIC 68%: [${p16[_selStep!].toStringAsFixed(2)} ; ${p84[_selStep!].toStringAsFixed(2)}]', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
                   )),
                 ]),
               );
@@ -126,11 +135,11 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: const Color(0xFF0A192F).withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5))),
         child: Wrap(spacing: 14, runSpacing: 8, children: [
-          _divChip('Cours veille', '${dc['p_veille'] ?? '-'} TND'),
-          _divChip('Div. brut', '${dc['d_brut'] ?? 0} TND'),
-          _divChip('RAS (10 %)', '-${dc['ras_10'] ?? 0} TND'),
-          _divChip('Div. net', '${dc['d_net'] ?? 0} TND'),
-          _divChip('Ouverture P_ex', '${dc['p_ex_theo'] ?? '-'} TND (-${dc['drop_ex_pct'] ?? 0} %)'),
+          _divChip('Cours veille', '${dc['p_veille'] ?? '-'} $_curr'),
+          _divChip('Div. brut', '${dc['d_brut'] ?? 0} $_curr'),
+          _divChip('RAS (10 %)', '-${dc['ras_10'] ?? 0} $_curr'),
+          _divChip('Div. net', '${dc['d_net'] ?? 0} $_curr'),
+          _divChip('Ouverture P_ex', '${dc['p_ex_theo'] ?? '-'} $_curr (-${dc['drop_ex_pct'] ?? 0} %)'),
           _divChip('Rdt brut / net', '${dc['yield_brut_pct'] ?? 0} % / ${dc['yield_net_pct'] ?? 0} %'),
         ]),
       ),
@@ -139,8 +148,7 @@ class _ProjectionIaScreenState extends State<ProjectionIaScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${s['title'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0A192F))),
           const SizedBox(height: 3),
-          Text('${s['body'] ?? ''}', style: const TextStyle(fontSize: 12.5, height: 1.45, color: Color(0xFF1E293B))),
-        ]),
+          Text('${s['body'] ?? ''}', style: const TextStyle(fontSize: 12.5, height: 1.45, color: Color(0xFF1E293B))) ]),
       ))
       else Text([d['synthese_ia'], d['narrative']].where((e) => e != null && '$e'.trim().isNotEmpty).join('\n\n').isNotEmpty ? [d['synthese_ia'], d['narrative']].where((e) => e != null && '$e'.trim().isNotEmpty).join('\n\n') : 'Analyse probabiliste disponible.', style: const TextStyle(fontSize: 13, height: 1.4)),
     ]);

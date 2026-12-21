@@ -1,3 +1,6 @@
+import '../data/exchange_order_protocols.dart';
+import '../services/api_client.dart';
+import 'main_shell.dart';
 import 'forum_guide_screen.dart';
 import 'package:flutter/material.dart';
 import 'orders_screen.dart';
@@ -22,40 +25,49 @@ class DrawerModulesPagerScreen extends StatefulWidget {
 class _DrawerModulesPagerScreenState extends State<DrawerModulesPagerScreen> {
   late final PageController _ctrl;
   late int _idx;
-  static const _labels = [
-    'Spot BVMT', 'Carnet Temps Réel', 'Lignes Détenues', 'Trésorerie',
+  List<String> get _labels => [
+    'Spot ${ApiClient.selectedExchange}', 'Carnet Temps Réel', 'Lignes Détenues', ApiClient.selectedExchange == 'BVMT' ? 'Trésorerie & Loi 96-112' : 'Trésorerie',
     'Analyse Technique', 'Projection IA', 'Forum Traders', 'Messagerie', 'Dictionnaire', 'Guide App'
   ];
 
   @override
+  void _onEx() { if (mounted) setState(() {}); }
+  @override
   void initState() {
     super.initState();
+    ExchangeOrderProtocols.activeExchange.addListener(_onEx);
     _idx = widget.initialIndex.clamp(0, _labels.length - 1);
     _ctrl = PageController(initialPage: _idx);
   }
 
   @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
+  void dispose() { ExchangeOrderProtocols.activeExchange.removeListener(_onEx); _ctrl.dispose(); super.dispose(); }
 
   void _jump(int target) {
     if (target < 0 || target >= _labels.length) return;
-    _ctrl.animateToPage(target, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+    setState(() => _idx = target);
   }
+
+  final Map<int, Widget> _cache = {};
 
   @override
   Widget build(BuildContext context) {
-    final pages = <Widget>[
-      OrdersScreen(acc: widget.acc, titres: widget.titres, onRefresh: widget.onRefresh),
-      const LiveOrderbookScreen(),
-      PositionsScreen(acc: widget.acc, onRefresh: widget.onRefresh),
-      TreasuryScreen(acc: widget.acc, onRefresh: widget.onRefresh),
-      AnalyticsPortfolioScreen(acc: widget.acc),
-      ProjectionIaScreen(titres: widget.titres),
-      const ForumTradersScreen(),
-      const MessagingHubScreen(),
-      const QuantDictionaryScreen(),
-      const AppGuideScreen(),
-    ];
+    Widget buildPage(int i) {
+      final exAcc = ApiClient.selectedExchange.toUpperCase() == 'BVMT' ? widget.acc : const <String, dynamic>{};
+      switch (i) {
+        case 0: return OrdersScreen(acc: exAcc, titres: widget.titres, onRefresh: widget.onRefresh);
+        case 1: return const LiveOrderbookScreen();
+        case 2: return PositionsScreen(acc: exAcc, onRefresh: widget.onRefresh);
+        case 3: return TreasuryScreen(acc: exAcc, onRefresh: widget.onRefresh);
+        case 4: return AnalyticsPortfolioScreen(acc: exAcc);
+        case 5: return ProjectionIaScreen(titres: widget.titres);
+        case 6: return const ForumTradersScreen();
+        case 7: return const MessagingHubScreen();
+        case 8: return const QuantDictionaryScreen();
+        default: return const AppGuideScreen();
+      }
+    }
+    _cache[_idx] ??= buildPage(_idx);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -68,9 +80,31 @@ class _DrawerModulesPagerScreenState extends State<DrawerModulesPagerScreen> {
               InkWell(onTap: _idx < _labels.length - 1 ? () => _jump(_idx + 1) : null, child: Icon(Icons.chevron_right, color: _idx < _labels.length - 1 ? const Color(0xFFD4AF37) : Colors.white24, size: 22)),
             ]),
           ),
-          Expanded(child: PageView(controller: _ctrl, onPageChanged: (i) => setState(() => _idx = i), children: pages)),
+          Expanded(child: _cache[_idx]!),
         ]),
       ),
-    );
+    
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BottomForumRequestBar(),
+            BottomNavigationBar(
+              currentIndex: 0,
+              type: BottomNavigationBarType.fixed,
+              selectedItemColor: Colors.blueGrey,
+              unselectedItemColor: Colors.blueGrey,
+              onTap: (i) { Navigator.of(context).pop(); MainShell.onSwitchTab?.call(i); },
+              items: const [
+                BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
+                BottomNavigationBarItem(icon: Icon(Icons.calculate_outlined), label: 'Quant & IA'),
+                BottomNavigationBarItem(icon: Icon(Icons.candlestick_chart_outlined), label: 'Compte Virtuel'),
+                BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Mon Compte'),
+              ],
+            ),
+          ],
+        ),
+      ),);
   }
 }

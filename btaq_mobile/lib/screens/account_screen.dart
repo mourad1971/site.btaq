@@ -1,3 +1,5 @@
+import '../widgets/referral_promo_card.dart';
+import '../widgets/institutional_footer.dart';
 import '../services/telemetry_service.dart';
 import 'admin_telemetry_screen.dart';
 import 'messaging_hub_screen.dart';
@@ -20,7 +22,7 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   Map<String, dynamic> _u = {}, _pay = {};
-  List<Map<String, dynamic>> _adminUsers = [];
+  List<Map<String, dynamic>> _adminUsers = []; List<Map<String, dynamic>> _srvNotifs = [];
   int _admPage = 1, _admPages = 1, _admTotal = 0, _notifCount = 0;
   String _admQ = '', _admRole = '', _admStatus = '', _admEx = '';
   Future<void> _loadAdminUsers() async {
@@ -50,7 +52,7 @@ class _AccountScreenState extends State<AccountScreen> {
     setState(() => _loading = true);
     try {
       final d = await ApiClient.getAuthMe();
-      _u = Map<String, dynamic>.from(d['user'] ?? {}); _pay = Map<String, dynamic>.from(d['payment_details'] ?? {});
+      _u = Map<String, dynamic>.from(d['user'] ?? {}); _srvNotifs = (d['service_notifications'] is List) ? (d['service_notifications'] as List).map((e) => Map<String, dynamic>.from(e)).toList() : []; _pay = Map<String, dynamic>.from(d['payment_details'] ?? {});
       _name.text = '${_u['full_name'] ?? ''}'; _email.text = '${_u['email'] ?? ''}'; _phone.text = '${_u['phone'] ?? ''}'; _addr.text = '${_u['address'] ?? ''}';
       _comp.text = '${_u['company_name'] ?? ''}'; _tax.text = '${_u['tax_id'] ?? ''}'; _hq.text = '${_u['hq_address'] ?? ''}';
       final t = '${_u['account_type'] ?? 'Particulier'}';
@@ -66,7 +68,7 @@ class _AccountScreenState extends State<AccountScreen> {
       final brkL = (ovD is Map && ovD['broker_threads'] is List) ? (ovD['broker_threads'] as List).where((b) => (b['messages'] is List) && (b['messages'] as List).any((m) => (m['sender_role'] ?? '').toString().toUpperCase() == 'COURTIER' && !(m['message'] ?? '').toString().contains('[RAPPEL PRIORITAIRE]') && m['is_archived'] != 1 && m['is_archived'] != true && m['is_confirmed'] != 1)).toList() : [];
       _notifCount = alL.length + brkL.where((b) => (b['status'] ?? '').toString() != 'CONFIRME_CLIENT').length;
     } catch (_) {}
-    final sp = await LocalLockService.getPin(); final sb = await LocalLockService.isBioEnabled(); _pinCtrl.text = sp; _bioLock = sb; if (mounted) setState(() => _loading = false);
+    final sp = await LocalLockService.getPin(); final sb = await LocalLockService.isBioEnabled(); _pinCtrl.text = ''; _bioLock = sb; if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _pickFile() async {
@@ -98,8 +100,36 @@ class _AccountScreenState extends State<AccountScreen> {
     _load();
   }
 
+  
+  static const Map<String, List<dynamic>> _fxMap = {
+    'BVMT': ['DT', 1.0], 'TADAWUL': ['SAR', 3.75], 'JSE': ['ZAR', 18.2],
+    'EGX': ['EGP', 49.5], 'KWX': ['KWD', 0.307], 'ADX': ['AED', 3.67],
+    'CSE': ['MAD', 10.0], 'DFM': ['AED', 3.67], 'QSE': ['QAR', 3.64],
+    'BRVM': ['FCFA', 605.0], 'ASE': ['JOD', 0.709],
+  };
+  String _fmtPlanPrice(double tnd, [String suffix = '']) {
+    final ex = ApiClient.selectedExchange.toUpperCase();
+    if (ex == 'BVMT' || tnd == 0) return '${tnd == 0 ? "0" : tnd.toStringAsFixed(tnd % 1 == 0 ? 0 : 1)} TND$suffix';
+    final usd = (tnd / 3.09) * 1.30;
+    final info = _fxMap[ex] ?? ['USD', 1.0];
+    final loc = usd * (info[1] as double);
+    final locStr = loc >= 100 ? loc.toStringAsFixed(0) : loc.toStringAsFixed(1);
+    return '\$${usd.toStringAsFixed(1)} USD$suffix (? $locStr ${info[0]})';
+  }
+
+  static const String _trialKey = '1 mois d\'essai gratuit (0 TND / 30j • 1 seule fois)';
+  bool get _canSeeTrial => (_u['trial_1m_enabled'] != false) && ((_u['promo_test_used'] ?? 0) == 0);
+  Map<String, double> get _activePlans => {
+    if (_canSeeTrial) _trialKey: 0.0,'Pass Flash 48h (${_fmtPlanPrice(7.9)})': 7.9, 'Pass Semaine Active 7j (${_fmtPlanPrice(19.9)})': 19.9, 'Pass Mois D?couverte 30j (${_fmtPlanPrice(34.9)})': 34.9, 'Pack ?tudiant -50% (${_fmtPlanPrice(24.5, "/an")})': 24.5, 'Mensuel Pro (${_fmtPlanPrice(49, "/30j")})': 49.0, 'Annuel Pro (${_fmtPlanPrice(450, "/365j")})': 450.0, 'Pack Institutionnel (${_fmtPlanPrice(390, "/90j")})': 390.0};
+  List<String> get _activeMethods => ApiClient.selectedExchange.toUpperCase() == 'BVMT' ? _methods : ['Carte Internationale Visa / Mastercard (USD)', 'Virement Bancaire International SWIFT (USD)'];
   Future<void> _upgrade() async {
-    final r = await ApiClient.postAny('/auth/upgrade-proof', {'plan': _plan, 'amount_tnd': _plans[_plan] ?? 49.0, 'method': _method, 'reference': _ref.text, 'is_migration': _isMig, 'file_name': _fileName, 'file_b64': _fileB64});
+    if (_plan == _trialKey) {
+      final r = await ApiClient.postAny('/auth/activate-trial', {});
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r['message'] ?? r['detail'] ?? 'Essai gratuit activ\u00e9'}')));
+      await _load();
+      return;
+    }
+    final r = await ApiClient.postAny('/auth/upgrade-proof', {'plan': _plan, 'amount_tnd': _activePlans[_plan] ?? 49.0, 'method': _method, 'reference': _ref.text, 'is_migration': _isMig, 'file_name': _fileName, 'file_b64': _fileB64});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r['message'] ?? r['detail'] ?? 'Demande envoy\u00e9e'}')));
   }
 
@@ -187,19 +217,29 @@ class _AccountScreenState extends State<AccountScreen> {
       proSectionHeader(Icons.workspace_premium, 'Abonnements & Justification de Paiement'),
       proCard(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         DropdownButtonFormField<bool>(value: _isMig, decoration: const InputDecoration(labelText: 'Type d\'op\u00e9ration'), items: const [DropdownMenuItem(value: false, child: Text('Renouveler mon abonnement actuel')), DropdownMenuItem(value: true, child: Text('Migrer vers une autre formule'))], onChanged: (v) => setState(() => _isMig = v ?? false)),
-        DropdownButtonFormField<String>(isExpanded: true, value: _plans.containsKey(_plan) ? _plan : _plans.keys.first, decoration: const InputDecoration(labelText: 'Formule souhait\u00e9e'), items: _plans.keys.map((k) => DropdownMenuItem(value: k, child: Text(k, overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) => setState(() => _plan = v ?? _plan)),
-        DropdownButtonFormField<String>(isExpanded: true, value: _methods.contains(_method) ? _method : _methods.first, decoration: const InputDecoration(labelText: 'Moyen de r\u00e8glement'), items: _methods.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(), onChanged: (v) => setState(() => _method = v ?? _method)),
+        DropdownButtonFormField<String>(isExpanded: true, value: _activePlans.containsKey(_plan) ? _plan : _activePlans.keys.first, decoration: const InputDecoration(labelText: 'Formule souhait\u00e9e'), items: _activePlans.keys.map((k) => DropdownMenuItem(value: k, child: Text(k, overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) => setState(() => _plan = v ?? _plan)),
+        DropdownButtonFormField<String>(isExpanded: true, value: _activeMethods.contains(_method) ? _method : _activeMethods.first, decoration: const InputDecoration(labelText: 'Moyen de r\u00e8glement'), items: _activeMethods.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(), onChanged: (v) => setState(() => _method = v ?? _method)),
         const SizedBox(height: 4),
         Text('Flouci: ${_pay['flouci_number'] ?? ''} \u2022 D17: ${_pay['d17_number'] ?? ''}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
         TextField(controller: _ref, decoration: const InputDecoration(labelText: 'R\u00e9f\u00e9rence Transaction / Re\u00e7u')),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: _pickFile, icon: const Icon(Icons.upload_file), label: Text(_fileName.isEmpty ? 'Joindre justificatif (PNG/JPG/PDF, max 5 Mo)' : 'Fichier: $_fileName')),
         const SizedBox(height: 10),
-        SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: kGold, foregroundColor: kNavy), onPressed: _upgrade, child: const Text('Valider Abonnement & Justificatif', style: TextStyle(fontWeight: FontWeight.bold)))),
+        SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: kGold, foregroundColor: kNavy), onPressed: _upgrade, child: Text(_plan == _trialKey ? 'Activer 1 mois d\'essai gratuit (1 seule fois)' : 'Valider Abonnement & Justificatif', style: const TextStyle(fontWeight: FontWeight.bold)))),
+        const SizedBox(height: 12), ReferralPromoCard(user: _u, notifications: _srvNotifs),
       ])),
       if ('${_u['role'] ?? ''}'.toLowerCase() == 'admin') ...[
           proSectionHeader(Icons.admin_panel_settings, 'Administration des Comptes ($_admTotal)'),
           proCard(Column(children: [
+            Row(children: [
+              Expanded(child: Text('Offre Essai Gratuit 1 mois : ${_u['trial_1m_enabled'] == false ? 'SUPPRIM\u00c9E' : 'ACTIVE (1x/compte)'}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: _u['trial_1m_enabled'] == false ? Colors.red.shade700 : Colors.green.shade800))),
+              OutlinedButton.icon(
+                onPressed: () async { final next = _u['trial_1m_enabled'] == false; await ApiClient.postAny('/admin/trial-offer/toggle', {'enabled': next}); await _load(); },
+                icon: Icon(_u['trial_1m_enabled'] == false ? Icons.restore : Icons.delete_outline, size: 16, color: _u['trial_1m_enabled'] == false ? Colors.green : Colors.red),
+                label: Text(_u['trial_1m_enabled'] == false ? 'R\u00e9activer l\'offre' : 'Supprimer l\'offre', style: TextStyle(fontSize: 12, color: _u['trial_1m_enabled'] == false ? Colors.green.shade800 : Colors.red.shade700)),
+              ),
+            ]),
+            const Divider(height: 16),
             TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher identifiant, nom ou email...', isDense: true, border: OutlineInputBorder()), onChanged: (v) { _admQ = v; _admPage = 1; _loadAdminUsers(); }),
             const SizedBox(height: 8),
             Row(children: [
@@ -232,6 +272,7 @@ class _AccountScreenState extends State<AccountScreen> {
         if ('${_u['role'] ?? ''}'.toLowerCase() == 'admin') ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B2E4B), foregroundColor: const Color(0xFFD4AF37)), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminTelemetryScreen())), icon: const Icon(Icons.analytics_outlined), label: const Text('Console Admin • Live & GitHub')),
         const SizedBox(height: 8),
         TextButton.icon(onPressed: () async { await ApiClient.clearToken(); if (mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false); }, icon: const Icon(Icons.logout, color: Colors.red), label: const Text('Se d\u00e9connecter', style: TextStyle(color: Colors.red))),
+          const InstitutionalFooter(),
     ]);
   }
 }
