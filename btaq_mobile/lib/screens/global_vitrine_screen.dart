@@ -65,8 +65,8 @@ class _GlobalVitrineScreenState extends State<GlobalVitrineScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x330A192F))),
       child: Stack(children: [
-        Positioned.fill(child: CountryFlagBg(code: code, opacity: 0.28)),
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(stops: const [0.0, 0.55, 1.0], colors: [Colors.white.withValues(alpha: 0.95), Colors.white.withValues(alpha: 0.78), Colors.white.withValues(alpha: 0.25)])))),
+        Positioned.fill(child: CountryFlagBg(code: code, opacity: 0.52)),
+        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(stops: const [0.0, 0.55, 1.0], colors: [Colors.white.withValues(alpha: 0.86), Colors.white.withValues(alpha: 0.62), Colors.white.withValues(alpha: 0.14)])))),
         ListTile(
           onTap: () async { await ApiClient.setExchange(code); if (!mounted) return; if (MainShell.onOpenExchange != null) { MainShell.onOpenExchange!(code, m[0]); } else { Navigator.push(context, MaterialPageRoute(builder: (_) => ExchangeVitrineScreen(exchangeCode: code, exchangeName: m[0]))); } },
           title: Text('${m[0]} ($code)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0A192F))),
@@ -103,7 +103,7 @@ class _GlobalVitrineScreenState extends State<GlobalVitrineScreen> {
         _drawerCard(isEn ? '2. AFRICAN EXCHANGES (2)' : '2. BOURSES AFRICAINES (2)', isEn ? 'JSE South Africa & BRVM UEMOA • Direct Access' : 'JSE Afrique du Sud & BRVM UEMOA • Accès direct', Icons.public, _afrique, isEn),
         _adBanner(isEn ? 'SPONSORED • INTERNATIONAL ACCESS' : 'PARTENAIRE • ACCÈS INTERNATIONAL', isEn ? 'Open a Foreign Custody Account (MENA & Africa)' : 'Ouvrez un compte titres étranger (MENA & Afrique)', isEn ? 'Multi-currency execution & capital repatriation compliant' : 'Exécution multi-devises et rapatriement garanti des capitaux', Icons.verified_user),
         _adBanner(isEn ? 'SPONSORED • INSTITUTIONAL DESK' : 'ESPACE PUB • DESK INSTITUTIONNEL', isEn ? 'βTAQ.AI Global API & Quant Signals for Funds' : 'API Globale βTAQ.AI & Signaux Quantitatifs pour Fonds', isEn ? 'Low-latency feeds across 11 MENA & African exchanges' : 'Flux haute disponibilité sur 11 places MENA & Afrique', Icons.campaign),
-        const InstitutionalFooter(),
+        const InstitutionalFooter(isGlobal: true),
       ])),
     );
   }

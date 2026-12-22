@@ -29,7 +29,10 @@ class _VirtualPortfolioScreenState extends State<VirtualPortfolioScreen> {
     setState(() { _loading = true; _err = null; });
     try {
       final d = await ApiClient.getAny('/virtual-portfolio/accounts');
-      final t = await ApiClient.getTitres().catchError((_) => <dynamic>[]);
+      final ex = ApiClient.selectedExchange.toUpperCase();
+      final t = ex == 'BVMT'
+          ? await ApiClient.getTitres().catchError((_) => <dynamic>[])
+          : await ApiClient.getAny('/market/exchange/$ex').then((r) => (r['equities'] as List? ?? [])).catchError((_) => <dynamic>[]);
       final raw = List<dynamic>.from(d['accounts'] ?? []);
       if (mounted) setState(() { _accs = raw.map((e) => Map<String, dynamic>.from(e)).toList(); _titres = t; if (_selIdx >= _accs.length) _selIdx = 0; });
     } catch (e) { if (mounted) setState(() => _err = '$e'); }

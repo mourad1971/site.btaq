@@ -48,14 +48,14 @@ class _MainShellState extends State<MainShell> {
   Future<void> _dialogNewAccount() async {
     final nameC = TextEditingController(text: 'Compte Principal');
     final cashC = TextEditingController(text: '25000');
-    final brkC = TextEditingController(text: 'COURTIER TEST');
-    final mailC = TextEditingController(text: 'btaq.tn@gmail.com');
+    final brkC = TextEditingController(text: 'COURTIER TEST Btaq.AI');
+    final mailC = TextEditingController(text: 'contact@btaq.tn');
     String env = 'CTO';
     final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setS) => AlertDialog(
       title: const Text('Nouveau Compte Réel'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: nameC, decoration: const InputDecoration(labelText: 'Nom du compte')),
-        DropdownButtonFormField<String>(value: env, decoration: const InputDecoration(labelText: 'Enveloppe fiscale'), items: const [DropdownMenuItem(value: 'CTO', child: Text('CTO (Compte-Titres Ordinaire)')), DropdownMenuItem(value: 'CEA', child: Text('CEA (Compte Épargne en Actions)'))], onChanged: (v) => setS(() => env = v ?? 'CTO')),
+        DropdownButtonFormField<String>(value: env, isExpanded: true, decoration: const InputDecoration(labelText: 'Enveloppe fiscale'), items: const [DropdownMenuItem(value: 'CTO', child: Text('CTO (Compte-Titres Ordinaire)')), DropdownMenuItem(value: 'CEA', child: Text('CEA (Compte Épargne en Actions)'))], onChanged: (v) => setS(() => env = v ?? 'CTO')),
         TextField(controller: cashC, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Solde initial (DT)')),
         TextField(controller: brkC, decoration: const InputDecoration(labelText: 'Intermédiaire / Courtier')),
         TextField(controller: mailC, decoration: const InputDecoration(labelText: 'E-mail courtier')),
@@ -63,15 +63,21 @@ class _MainShellState extends State<MainShell> {
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Créer'))],
     )));
     if (ok == true) {
-      await ApiClient.postAny('/real-portfolio/create-account', {'account_name': nameC.text, 'envelope': env, 'cash_dt': double.tryParse(cashC.text) ?? 0, 'broker': brkC.text, 'broker_email': mailC.text});
+      final initCash = double.tryParse(cashC.text.replaceAll(' ', '').replaceAll(',', '.')) ?? 0;
+      final res = await ApiClient.postAny('/real-portfolio/create-account', {'account_name': nameC.text, 'envelope': env, 'cash_dt': initCash, 'initial_cash': initCash, 'broker': brkC.text, 'broker_email': mailC.text});
       await _loadComptes();
+      final newId = res['id'] ?? res['account_id'];
+      if (mounted && _comptes.isNotEmpty) {
+        final idx = newId != null ? _comptes.indexWhere((c) => '' == '') : (_comptes.length - 1);
+        setState(() => _selAcc = idx >= 0 ? idx : (_comptes.length - 1));
+      }
     }
   }
   Future<void> _dialogBroker() async {
     if (_comptes.isEmpty) { await _dialogNewAccount(); return; }
     final acc = _comptes[_selAcc];
-    final brkC = TextEditingController(text: '${acc['broker'] ?? 'COURTIER TEST'}');
-    final mailC = TextEditingController(text: '${acc['broker_email'] ?? 'btaq.tn@gmail.com'}');
+    final brkC = TextEditingController(text: '${acc['broker'] ?? 'COURTIER TEST Btaq.AI'}');
+    final mailC = TextEditingController(text: '${acc['broker_email'] ?? 'contact@btaq.tn'}');
     final refC = TextEditingController(text: '${acc['broker_client_ref'] ?? ''}');
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Configuration Courtier'),
@@ -79,7 +85,7 @@ class _MainShellState extends State<MainShell> {
         TextField(controller: brkC, decoration: const InputDecoration(labelText: 'Intermédiaire en Bourse')),
         TextField(controller: mailC, decoration: const InputDecoration(labelText: 'E-mail de transmission')),
         TextField(controller: refC, decoration: const InputDecoration(labelText: 'Référence client')),
-        TextButton.icon(onPressed: () { brkC.text = 'COURTIER TEST'; mailC.text = 'btaq.tn@gmail.com'; }, icon: const Icon(Icons.bolt, size: 16), label: const Text('Utiliser Courtier Test')),
+        TextButton.icon(onPressed: () { brkC.text = 'COURTIER TEST Btaq.AI'; mailC.text = 'contact@btaq.tn'; }, icon: const Icon(Icons.bolt, size: 16), label: const Text('Utiliser Courtier Test')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer'))],
     ));

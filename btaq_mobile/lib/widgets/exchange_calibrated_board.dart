@@ -28,7 +28,7 @@ class _ExchangeCalibratedBoardState extends State<ExchangeCalibratedBoard> {
     try {
       final res = await ApiClient.getAny('/market/exchange/$cd');
       if (res is Map && res['equities'] is List && (res['equities'] as List).isNotEmpty && mounted) {
-        final byT = {for (final e in (res['equities'] as List)) '${e['ticker']}'.toUpperCase(): Map<String, dynamic>.from(e)}; setState(() => _rows = _rows.map((r) { final m = byT['${r['ticker']}'.toUpperCase()]; return m != null ? {...r, 'last': m['last'] ?? r['last'], 'change_pct': m['change_pct'] ?? r['change_pct'], 'liq': m['liq'] ?? m['calibration'] ?? r['liq']} : r; }).toList());
+        final byT = {for (final e in (res['equities'] as List)) '${e['ticker']}'.toUpperCase(): Map<String, dynamic>.from(e)}; setState(() => _rows = _rows.map((r) { final tk = '${r['ticker']}'.toUpperCase(); final alt = tk == 'ATTIJARI' ? 'TJARI' : (tk == 'TJARI' ? 'ATTIJARI' : tk); final m = byT[tk] ?? byT[alt]; return m != null ? {...r, 'last': m['last'] ?? r['last'], 'change_pct': m['change_pct'] ?? r['change_pct'], 'liq': m['liq'] ?? m['calibration'] ?? r['liq']} : r; }).toList());
       }
     } catch (_) {}
   }

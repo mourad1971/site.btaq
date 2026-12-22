@@ -66,7 +66,7 @@ class _TreasuryScreenState extends State<TreasuryScreen> {
               icon: const Icon(Icons.mark_email_read_outlined, size: 17),
               label: Text('Confirmer Solde Exact au Courtier (${fmtDt(cash)} DT)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               onPressed: _busy ? null : () async {
-                final mailCtrl = TextEditingController(text: 'btaq.tn@gmail.com'); final noteCtrl = TextEditingController();
+                final mailCtrl = TextEditingController(text: 'contact@btaq.tn'); final noteCtrl = TextEditingController();
                 final go = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
                   title: const Text('Rapprochement Solde Courtier', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                   content: Column(mainAxisSize: MainAxisSize.min, children: [

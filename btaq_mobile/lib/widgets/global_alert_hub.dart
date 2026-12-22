@@ -16,7 +16,7 @@ class _GlobalAlertBellState extends State<GlobalAlertBell> {
   static const String currentAppVersion = '1.0.2';
   List<Map<String, dynamic>> _alerts = [];
   int _unread = 0;
-  String _apkUrl = 'https://github.com';
+  String _apkUrl = 'https://github.com/mourad1971/CantaTun/releases/latest';
   Timer? _timer;
   bool _popupShown = false;
 
