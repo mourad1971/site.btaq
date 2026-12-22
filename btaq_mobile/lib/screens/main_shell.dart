@@ -1,3 +1,4 @@
+import '../widgets/global_alert_hub.dart';
 import '../data/exchange_order_protocols.dart';
 import '../services/device_guard_service.dart';
 import 'drawer_pager_screen.dart';
@@ -154,7 +155,7 @@ class _MainShellState extends State<MainShell> {
   @override Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(backgroundColor: kNavy, foregroundColor: Colors.white, title: Text((_idx == 0 && _activeExName != null) ? '$_activeExName ($_activeExCode)' : _titles[_idx], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)), actions: [if (_idx == 0 && _activeExCode != null) TextButton.icon(onPressed: () => setState(() { _activeExCode = null; _activeExName = null; ApiClient.selectedExchange = 'BVMT'; ExchangeOrderProtocols.activeExchange.value = 'BVMT'; }), icon: const Icon(Icons.public, color: kGold, size: 18), label: const Text('Bourses', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 12)))]),
+      appBar: AppBar(backgroundColor: kNavy, foregroundColor: Colors.white, title: Text((_idx == 0 && _activeExName != null) ? '$_activeExName ($_activeExCode)' : _titles[_idx], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)), actions: [const GlobalAlertBell(), if (_idx == 0 && _activeExCode != null) TextButton.icon(onPressed: () => setState(() { _activeExCode = null; _activeExName = null; ApiClient.selectedExchange = 'BVMT'; ExchangeOrderProtocols.activeExchange.value = 'BVMT'; }), icon: const Icon(Icons.public, color: kGold, size: 18), label: const Text('Bourses', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 12)))]),
       onDrawerChanged: (o) { if (o) _loadComptes(); },
       drawer: Drawer(width: 255, backgroundColor: const Color(0xFFF1F5F9), child: SafeArea(child: ListView(padding: EdgeInsets.zero, children: [
         Container(padding: const EdgeInsets.all(14), decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0A192F), Color(0xFF1E3A5F)])), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
